@@ -26,6 +26,10 @@
     --sev-high: #fb7185;
     --sev-med: #fbbf24;
     --sev-low: #94a3b8;
+    --node-idea: #fde047;
+    --node-action: #86efac;
+    --node-person: #c4b5fd;
+    --node-note: #94a3b8;
     --shadow: 0 10px 40px -10px rgba(0,0,0,.6);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,6 +67,7 @@
   .btn:hover { background: var(--panel-2); border-color: var(--line-2); }
   .btn.primary { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
   .btn.primary:hover { background: #4dd0bf; }
+  .btn.icon { padding: 7px 9px; }
 
   /* Stage */
   .stage { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; overflow: hidden; }
@@ -114,25 +119,70 @@
   .bank-card-cta { color: var(--accent); font-size: 12px; margin-top: 16px; display: flex; align-items: center; gap: 4px; opacity: .7; }
   .bank-card:hover .bank-card-cta { opacity: 1; }
 
-  /* Explorer view */
+  /* Explorer */
   .explorer { display: grid; grid-template-columns: 1fr 380px; height: 100%; }
-  .explorer.no-panel { grid-template-columns: 1fr; }
   .canvas-wrap { position: relative; overflow: hidden; }
   .canvas-header {
-    padding: 20px 28px 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 24px 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   }
   .canvas-title h2 { font-size: 22px; letter-spacing: -.3px; }
   .canvas-title .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .canvas-tools { display: flex; gap: 8px; }
-  svg.bubbles { width: 100%; height: calc(100% - 70px); display: block; cursor: grab; touch-action: none; }
-  svg.bubbles:active { cursor: grabbing; }
-  svg.bubbles .bubble { cursor: pointer; transition: filter .2s, transform .3s; transform-origin: center; transform-box: fill-box; }
-  svg.bubbles .bubble:hover { filter: brightness(1.2); }
-  svg.bubbles .bubble.active { filter: drop-shadow(0 0 16px var(--accent)); }
-  svg.bubbles .bubble.dimmed { opacity: .25; }
-  svg.bubbles text { pointer-events: none; user-select: none; font-family: inherit; }
-  svg.bubbles .link { stroke: var(--line-2); stroke-width: 1.5; opacity: .5; transition: opacity .3s; }
-  svg.bubbles .link.active { stroke: var(--accent); stroke-width: 2; opacity: .8; }
+  .canvas-toolbar {
+    display: flex; gap: 4px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+    padding: 4px; border-radius: 8px;
+  }
+  .tool-btn {
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; transition: all .15s; font-size: 13px;
+    display: flex; align-items: center; gap: 4px; color: var(--muted);
+  }
+  .tool-btn:hover { background: var(--panel-2); color: var(--text); }
+  .tool-btn.active { background: var(--accent); color: #042f2e; font-weight: 600; }
+  .tool-btn.danger:hover { background: var(--hot); color: #fff; }
+  .tool-divider { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+
+  svg.canvas {
+    width: 100%; height: calc(100% - 100px); display: block;
+    cursor: grab; touch-action: none; background: radial-gradient(circle at center, #0e131a 0%, var(--bg) 100%);
+  }
+  svg.canvas.tool-add { cursor: crosshair; }
+  svg.canvas.tool-connect { cursor: crosshair; }
+  svg.canvas.dragging { cursor: grabbing; }
+
+  svg.canvas .node { transition: transform .25s cubic-bezier(.34,1.56,.64,1), filter .2s; transform-origin: center; transform-box: fill-box; }
+  svg.canvas .node.selected { filter: drop-shadow(0 0 14px var(--accent)); }
+  svg.canvas .node.dragging { filter: drop-shadow(0 0 24px var(--accent)); }
+  svg.canvas .node.dimmed { opacity: .35; }
+  svg.canvas .node.connect-source { filter: drop-shadow(0 0 16px var(--accent-2)); }
+  svg.canvas .node.connect-hover { filter: drop-shadow(0 0 24px var(--hot)); }
+  svg.canvas .node text { pointer-events: none; user-select: none; font-family: inherit; }
+  svg.canvas .node:hover { cursor: pointer; }
+  svg.canvas .node circle.bg { transition: r .2s, fill-opacity .2s; }
+  svg.canvas .node:hover circle.bg { fill-opacity: .35; }
+  svg.canvas .edge { transition: stroke .2s, stroke-width .2s, opacity .2s; cursor: pointer; }
+  svg.canvas .edge:hover { stroke: var(--hot); stroke-width: 3; }
+  svg.canvas .edge.dashed { stroke-dasharray: 6 6; animation: dash 1.4s linear infinite; }
+  svg.canvas .add-preview { stroke: var(--accent); stroke-dasharray: 4 4; fill: rgba(94,234,212,.08); pointer-events: none; }
+
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+
+  .canvas-status {
+    position: absolute; left: 24px; bottom: 12px; padding: 8px 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+  .canvas-status .key { background: var(--panel-2); padding: 1px 6px; border-radius: 3px; font-family: ui-monospace, monospace; font-size: 11px; color: var(--text); }
+  .canvas-status .accent { color: var(--accent); }
+
+  /* Context menu */
+  .ctx-menu {
+    position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: var(--shadow); padding: 4px; min-width: 180px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  .ctx-menu.show { opacity: 1; pointer-events: auto; }
+  .ctx-item { padding: 7px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .ctx-item:hover { background: var(--panel-2); }
+  .ctx-item.danger:hover { background: var(--hot); color: #fff; }
+  .ctx-divider { height: 1px; background: var(--line); margin: 4px 0; }
 
   /* Side panel */
   .side {
@@ -152,6 +202,11 @@
   .pill.pkg-1 { background: var(--pkg1); color: #032; }
   .pill.pkg-2 { background: var(--pkg2); color: #221; }
   .pill.pkg-3 { background: var(--pkg3); color: #311; }
+  .pill.type-idea { background: var(--node-idea); color: #422; }
+  .pill.type-action { background: var(--node-action); color: #022; }
+  .pill.type-person { background: var(--node-person); color: #221; }
+  .pill.type-note { background: var(--node-note); color: #112; }
+  .pill.type-solution { background: var(--accent); color: #042f2e; }
   .side-body { flex: 1; padding: 18px 24px 32px; }
   .side-section { margin-bottom: 22px; }
   .side-section h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
@@ -167,8 +222,7 @@
   .impact-stat { background: var(--panel-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 6px; }
   .impact-stat .l { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
   .impact-stat .v { font-size: 16px; font-weight: 700; color: var(--accent); margin-top: 2px; }
-  .brainstorm-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .brainstorm-tools .btn { font-size: 12px; padding: 5px 10px; }
+
   .ideas-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .idea {
     background: var(--panel-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 6px; display: flex; align-items: start; gap: 8px;
@@ -179,52 +233,29 @@
   .idea .x { color: var(--muted); cursor: pointer; padding: 0 6px; transition: color .15s; }
   .idea .x:hover { color: var(--hot); }
 
-  /* Overview side (when no bubble selected) */
+  /* Overview side */
   .overview-panel { padding: 22px 24px; }
   .overview-panel h3 { font-size: 16px; margin-bottom: 12px; }
   .key-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
   .key-stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
   .key-stat .l { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
   .key-stat .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
-  .heatmap { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
-  .heatmap-row { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: center; font-size: 12px; }
-  .heatmap-row .l { color: var(--muted); }
-  .heatmap-bar { background: var(--line); border-radius: 3px; height: 8px; overflow: hidden; position: relative; }
-  .heatmap-bar > span { display: block; height: 100%; border-radius: 3px; transition: width .4s; }
 
-  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 28px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); align-items: center; }
   .legend-item { display: flex; align-items: center; gap: 6px; }
   .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
 
-  /* Brainstorm canvas (bottom drawer) */
-  .canvas-bottom {
-    position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line);
-    transform: translateY(100%); transition: transform .3s; z-index: 5;
+  /* Add bubble palette */
+  .add-palette {
+    position: absolute; top: 110px; right: 396px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px; box-shadow: var(--shadow); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; transform: translateY(-8px);
   }
-  .canvas-bottom.open { transform: translateY(0); }
-  .canvas-bottom-handle {
-    padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--line);
-  }
-  .canvas-bottom-handle h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
-  .sticky-board {
-    padding: 16px 24px; min-height: 200px; max-height: 50vh; overflow-y: auto;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
-  }
-  .sticky {
-    background: linear-gradient(135deg, #fef08a 0%, #fde047 100%); color: #422;
-    border-radius: 6px; padding: 12px; min-height: 100px; box-shadow: var(--shadow); position: relative;
-    transform: rotate(var(--r, 0deg));
-  }
-  .sticky textarea { background: transparent; border: none; padding: 0; font-size: 13px; color: #422; min-height: 80px; }
-  .sticky textarea::placeholder { color: rgba(80,40,0,.4); }
-  .sticky.add { background: var(--panel-2); color: var(--muted); border: 2px dashed var(--line-2); cursor: pointer; display: flex; align-items: center; justify-content: center; transform: none; }
-  .sticky.add:hover { border-color: var(--accent); color: var(--accent); }
-  .sticky .x { position: absolute; top: 4px; right: 6px; cursor: pointer; opacity: .4; font-size: 16px; }
-  .sticky .x:hover { opacity: 1; }
-  .sticky.color-1 { background: linear-gradient(135deg, #bef264 0%, #84cc16 100%); }
-  .sticky.color-2 { background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 100%); color: #112; }
-  .sticky.color-3 { background: linear-gradient(135deg, #fda4af 0%, #fb7185 100%); color: #421; }
-  .sticky.color-4 { background: linear-gradient(135deg, #d8b4fe 0%, #c084fc 100%); color: #221; }
+  .add-palette.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .add-palette h5 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 8px; }
+  .add-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .add-type { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 12px; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+  .add-type:hover { background: var(--panel-2); transform: translateX(2px); }
+  .add-type .swatch { width: 12px; height: 12px; border-radius: 50%; }
 
   /* Toast */
   .toast {
@@ -234,7 +265,6 @@
   }
   .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-  /* Empty side */
   .side-empty { padding: 40px 24px; color: var(--muted); text-align: center; font-size: 13px; }
   .side-empty .icon { font-size: 32px; margin-bottom: 8px; }
 </style>
@@ -249,7 +279,6 @@
     <input id="search" placeholder="Search banks…" />
   </div>
   <div class="topbar-actions">
-    <button class="btn" id="btn-board">📌 Brainstorm board</button>
     <button class="btn primary" id="btn-shuffle">🎲 Shuffle data</button>
   </div>
 </div>
@@ -262,7 +291,7 @@
       <div class="grid-header">
         <div>
           <h1>Bank prospects · interactive playground</h1>
-          <div class="lead">Click any bank to dive into its bottlenecks and brainstorm solutions live.</div>
+          <div class="lead">Click any bank → freeform whiteboard with bottlenecks, solutions, and brainstorm bubbles.</div>
         </div>
       </div>
 
@@ -282,7 +311,7 @@
     </div>
   </div>
 
-  <!-- Bank explorer -->
+  <!-- Bank explorer (Lucidchart-style whiteboard) -->
   <div class="view" id="view-explorer">
     <div class="explorer" id="explorer">
       <div class="canvas-wrap">
@@ -291,30 +320,65 @@
             <h2 id="exp-name">Bank</h2>
             <div class="sub" id="exp-sub"></div>
           </div>
-          <div class="canvas-tools">
-            <button class="btn" id="btn-zoom-in">+</button>
-            <button class="btn" id="btn-zoom-out">−</button>
-            <button class="btn" id="btn-reset-view">Reset</button>
+          <div class="canvas-toolbar">
+            <button class="tool-btn active" data-tool="select" title="Select / Move (V)">↖ Select</button>
+            <button class="tool-btn" data-tool="connect" title="Connect bubbles (C)">↗ Connect</button>
+            <button class="tool-btn" data-tool="add" title="Add bubble (A)">+ Add</button>
+            <div class="tool-divider"></div>
+            <button class="tool-btn" id="btn-zoom-in" title="Zoom in">+</button>
+            <button class="tool-btn" id="btn-zoom-out" title="Zoom out">−</button>
+            <button class="tool-btn" id="btn-fit" title="Fit to screen">⤢</button>
+            <div class="tool-divider"></div>
+            <button class="tool-btn" id="btn-reset-layout" title="Regenerate from data">↺ Reset</button>
+            <button class="tool-btn danger" id="btn-delete" title="Delete selected (Del)">🗑️</button>
           </div>
-        </div>
-        <svg class="bubbles" id="bubbles" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="legend">
-          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-high)"></span> High severity</div>
-          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-med)"></span> Medium</div>
-          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-low)"></span> Low</div>
-          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg1)"></span> Package 1 — CS Multi-Agent</div>
-          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg2)"></span> Package 2 — KYC Triage</div>
-          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg3)"></span> Package 3 — Internal RAG</div>
-          <div class="legend-item" style="margin-left: auto; opacity: .8">🖱️ scroll to zoom · drag to pan · click bubble to focus · esc to back out</div>
         </div>
 
-        <!-- Bottom drawer -->
-        <div class="canvas-bottom" id="canvas-bottom">
-          <div class="canvas-bottom-handle" id="canvas-bottom-handle">
-            <h4>📌 Brainstorm board</h4>
-            <div class="muted" style="color: var(--muted); font-size: 12px"><span id="sticky-count">0</span> notes</div>
+        <svg class="canvas" id="canvas" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#5eead4" />
+            </marker>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g id="g-edges"></g>
+          <g id="g-nodes"></g>
+          <g id="g-overlay"></g>
+        </svg>
+
+        <div class="add-palette" id="add-palette">
+          <h5>Add bubble</h5>
+          <div class="add-types">
+            <div class="add-type" data-add-type="problem"><span class="swatch" style="background: var(--sev-high)"></span> Problem</div>
+            <div class="add-type" data-add-type="solution"><span class="swatch" style="background: var(--accent)"></span> Solution</div>
+            <div class="add-type" data-add-type="idea"><span class="swatch" style="background: var(--node-idea)"></span> Idea</div>
+            <div class="add-type" data-add-type="action"><span class="swatch" style="background: var(--node-action)"></span> Action</div>
+            <div class="add-type" data-add-type="person"><span class="swatch" style="background: var(--node-person)"></span> Person</div>
+            <div class="add-type" data-add-type="note"><span class="swatch" style="background: var(--node-note)"></span> Note</div>
           </div>
-          <div class="sticky-board" id="sticky-board"></div>
+        </div>
+
+        <div class="canvas-status">
+          <span class="key">click</span> select ·
+          <span class="key">drag</span> move ·
+          <span class="key">scroll</span> zoom ·
+          <span class="key">double-click</span> rename ·
+          <span class="key">right-click</span> menu ·
+          <span class="key">Del</span> delete
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-high)"></span> Problem · high</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-med)"></span> medium</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-low)"></span> low</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--accent)"></span> Solution</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--node-idea)"></span> Idea</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--node-action)"></span> Action</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--node-person)"></span> Person</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--node-note)"></span> Note</div>
         </div>
       </div>
 
@@ -322,13 +386,14 @@
     </div>
   </div>
 
+  <div class="ctx-menu" id="ctx-menu"></div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 //////////////////////////////////////////////////////////////////
-// MOCK DATA — replace with real pitch-ops data later via build.mjs
+// MOCK DATA (same as before — this is the demo seed)
 //////////////////////////////////////////////////////////////////
 
 const TAXONOMY = {
@@ -352,49 +417,46 @@ const CATEGORIES = {
   "revenue":          { label: "Revenue & Retention", color: "#fb7185", icon: "📈" },
 };
 
-// Realistic-looking mock evidence
 const MOCK_EVIDENCE = {
-  cs_volume:           ["Careers page lists 7 open Customer Service Officer roles (Q2 2026)", "Glassdoor: 'phones never stop ringing, queue is mountainous'", "CEO interview in Banking Hub: cost-to-serve is the single biggest 2026 priority"],
-  cs_outdated_chatbot: ["Tested chatbot at /help — falls back to 'I don't understand' on 'where's my IBAN?'", "App store review (1★): 'the bot is useless, just sends you to the contact form'", "Bot can't pull any account context, can only show static FAQ links"],
-  cs_multilingual_gap: ["Site available only in DE; customer base spans AT/HU/SI/HR/SK", "Trustpilot review: 'No English support, had to use Google Translate to understand the ATM error'", "Hotline answers in German only, no English option"],
-  cs_after_hours:      ["Hotline hours posted: Mo-Fr 8-18 only, no weekend coverage", "Reddit thread: 'urgent fraud alert came in on Saturday, no one to call'", "Branch network is the only after-hours fallback"],
-  kyc_slow_onboarding: ["Onboarding marketing claims 'open in 5-7 working days' — N26 does it in 8 minutes", "Trustpilot: 'took three weeks to open my SME account'", "Drop-off complaints on /open-account — 4 reviews mention abandoning the flow"],
-  kyc_aml_pressure:    ["FMA fined the bank €2.1M in March 2026 for AML lapses", "Annual report flags 'enhanced compliance investment programme'", "8 open KYC Analyst roles — usually a sign of catching up"],
-  kyc_doc_review:      ["Glassdoor: 'mountain of EDD documents to review every Monday'", "Job posting explicitly says 'help us reduce the document review backlog'", "LinkedIn post from compliance team: 'we hired 12 analysts this quarter'"],
-  internal_policy:     ["Glassdoor: 'can never find the right SOP, three different intranet systems'", "Recent merger doubled internal documentation overnight", "5 product lines × 6 country entities = doc sprawl"],
-  internal_ops_toil:   ["3 of 18 open jobs are 'Reconciliation Analyst' or 'Operations Specialist'", "Annual report mentions 'efficiency programme' targeting 15% cost-income improvement", "Glassdoor: 'still copy-pasting between three core systems'"],
-  internal_training:   ["Branch network growing — 4 new branches in 2026 plan", "Glassdoor: 'training was incomplete, lots of trial-and-error'", "8 open Junior Customer Advisor roles with 6-week onboarding"],
-  retention_churn:     ["App reviews trending down — 4 of last 10 mention switching banks", "Public NPS commentary in CEO press release dropped from 42 to 31", "Recent product unbundling angered loyal customers (LinkedIn complaints)"],
+  cs_volume:           ["Careers page lists 7 open Customer Service Officer roles (Q2 2026)", "Glassdoor: 'phones never stop ringing, queue is mountainous'"],
+  cs_outdated_chatbot: ["Tested chatbot at /help — falls back to 'I don't understand' on 'where's my IBAN?'", "App store review (1★): 'the bot is useless, just sends you to the contact form'"],
+  cs_multilingual_gap: ["Site available only in DE; customer base spans AT/HU/SI/HR/SK", "Trustpilot review: 'No English support, had to use Google Translate'"],
+  cs_after_hours:      ["Hotline hours posted: Mo-Fr 8-18 only, no weekend coverage", "Reddit thread: 'urgent fraud alert came in on Saturday, no one to call'"],
+  kyc_slow_onboarding: ["Onboarding marketing claims 'open in 5-7 working days' — N26 does it in 8 minutes", "Trustpilot: 'took three weeks to open my SME account'"],
+  kyc_aml_pressure:    ["FMA fined the bank €2.1M in March 2026 for AML lapses", "Annual report flags 'enhanced compliance investment programme'"],
+  kyc_doc_review:      ["Glassdoor: 'mountain of EDD documents to review every Monday'", "Job posting explicitly says 'help us reduce the document review backlog'"],
+  internal_policy:     ["Glassdoor: 'can never find the right SOP, three different intranet systems'", "Recent merger doubled internal documentation overnight"],
+  internal_ops_toil:   ["3 of 18 open jobs are 'Reconciliation Analyst' or 'Operations Specialist'", "Annual report mentions 'efficiency programme' targeting 15% cost-income improvement"],
+  internal_training:   ["Branch network growing — 4 new branches in 2026 plan", "Glassdoor: 'training was incomplete, lots of trial-and-error'"],
+  retention_churn:     ["App reviews trending down — 4 of last 10 mention switching banks", "Public NPS commentary in CEO press release dropped from 42 to 31"],
 };
 
-// Solution sub-bullets (sub-categories within a problem)
 const SOLUTION_BULLETS = {
   cs_volume:           ["Orchestrator + 4 specialist agents", "Memory layer across channels", "Live human escalation with case file"],
   cs_outdated_chatbot: ["Replace rule-based bot in 2 weeks", "Plug into core banking via REST", "Multi-turn dialogue with citations"],
   cs_multilingual_gap: ["Day-one DE/EN/SI/HR/HU support", "Same agent, same memory across languages", "Auto-detect customer language"],
   cs_after_hours:      ["24/7 across all channels", "Smart escalation only for high-risk cases", "Sleep-mode for low-traffic windows"],
-  kyc_slow_onboarding: ["Doc-extraction agent (passport, utility, register)", "Sanctions/PEP screening agent", "Compliance-officer escalation file"],
-  kyc_aml_pressure:    ["Adverse-media screening with citations", "Audit-ready verdict trails", "Continuous re-screening on existing customers"],
+  kyc_slow_onboarding: ["Doc-extraction agent", "Sanctions/PEP screening agent", "Compliance-officer escalation file"],
+  kyc_aml_pressure:    ["Adverse-media screening with citations", "Audit-ready verdict trails", "Continuous re-screening"],
   kyc_doc_review:      ["Confidence-scored extraction", "Auto-clear obvious cases", "Junior analyst sees only uncertain cases"],
   internal_policy:     ["RAG over policy + product + training docs", "Citation back to source paragraph", "Slack/Teams interface"],
   internal_ops_toil:   ["Agentic n8n flows for recs", "Exception queue triage", "Regulatory report generation"],
   internal_training:   ["Internal agent for new joiners", "Role-aware permissions", "Q&A grounded in your KB"],
-  retention_churn:     ["Intent-to-leave detection (usage drop, sentiment)", "Tailored save-offer agent", "Channel-of-choice delivery (WhatsApp/email)"],
+  retention_churn:     ["Intent-to-leave detection", "Tailored save-offer agent", "Channel-of-choice delivery"],
 };
 
 const PROOF_POINTS = {
-  1: { name: "KioskAI", desc: "Multi-agent troubleshooting system in production at Wave Tec.", url: "sameeshaukat.netlify.app" },
-  2: { name: "Wavetech POS", desc: "Agent-driven incident triage from unstructured device logs.", url: "sameeshaukat.netlify.app" },
-  3: { name: "Nineteen58 Platform", desc: "Enterprise multi-channel agent platform deployed in insurance & telco.", url: "nineteen58.dev" },
+  1: { name: "KioskAI", desc: "Multi-agent troubleshooting system in production at Wave Tec." },
+  2: { name: "Wavetech POS", desc: "Agent-driven incident triage from unstructured device logs." },
+  3: { name: "Nineteen58 Platform", desc: "Enterprise multi-channel agent platform deployed in insurance & telco." },
 };
 
 const IMPACTS = {
-  1: ["70-80% L1 cost reduction", "<2s response time", "Multi-channel context retention"],
+  1: ["70-80% L1 cost reduction", "<2s response time", "Multi-channel context"],
   2: ["5× faster onboarding", "100% audit trail", "30% drop-off reduction"],
-  3: ["2-3× knowledge-work productivity", "60% fewer 'how do I…' tickets", "Onboarding time halved"],
+  3: ["2-3× knowledge productivity", "60% fewer 'how do I…' tickets", "Onboarding halved"],
 };
 
-// 8 banks of mock data (using real names from the pipeline so the demo feels grounded)
 const MOCK_BANKS = [
   { id: "bks", name: "BKS Bank", country: "AT", subSector: "Regional · multi-country retail", fteRange: "1.1k FTE", priority: true, fitScore: 4.4, hq: "Klagenfurt, AT", url: "https://www.bks.at",
     bottlenecks: ["cs_outdated_chatbot:high", "cs_after_hours:high", "cs_multilingual_gap:med", "internal_ops_toil:med"] },
@@ -415,33 +477,108 @@ const MOCK_BANKS = [
 ];
 
 //////////////////////////////////////////////////////////////////
-// STATE
+// NODE TYPE DEFINITIONS
 //////////////////////////////////////////////////////////////////
-let state = {
-  view: "grid",         // grid | explorer
-  bank: null,           // selected bank
-  category: null,       // selected category in explorer
-  bottleneck: null,     // selected bottleneck (sub-bubble)
-  filter: "all",
-  search: "",
-  // viewBox for SVG pan/zoom
-  vb: { x: 0, y: 0, w: 1200, h: 800 },
+const NODE_TYPES = {
+  bank:     { label: "Bank",     color: "#0c1016", stroke: "#5eead4", textColor: "#fff", radius: 80 },
+  category: { label: "Category", color: null,      stroke: null,      textColor: "#fff", radius: 64 },
+  problem:  { label: "Problem",  color: null,      stroke: null,      textColor: "#fff", radius: 48 }, // colored by severity
+  solution: { label: "Solution", color: "#5eead4", stroke: "#5eead4", textColor: "#042f2e", radius: 50 },
+  idea:     { label: "Idea",     color: "#fde047", stroke: "#fde047", textColor: "#422", radius: 44 },
+  action:   { label: "Action",   color: "#86efac", stroke: "#86efac", textColor: "#022", radius: 44 },
+  person:   { label: "Person",   color: "#c4b5fd", stroke: "#c4b5fd", textColor: "#221", radius: 42 },
+  note:     { label: "Note",     color: "#94a3b8", stroke: "#94a3b8", textColor: "#112", radius: 40 },
 };
 
-// Persisted brainstorm: per bank → list of notes
-const STORAGE_KEY = "pitch-ops-brainstorm-v1";
-function loadNotes() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } }
-function saveNotes(n) { localStorage.setItem(STORAGE_KEY, JSON.stringify(n)); }
-let notes = loadNotes();
-function bankNotes(bankId) { if (!notes[bankId]) notes[bankId] = { stickies: [], ideas: {} }; return notes[bankId]; }
+const SEVERITY_COLOR = { high: "#fb7185", med: "#fbbf24", low: "#94a3b8" };
+
+//////////////////////////////////////////////////////////////////
+// STATE
+//////////////////////////////////////////////////////////////////
+const STORAGE_GRAPH = "pitch-ops-graphs-v2";
+const STORAGE_NOTES = "pitch-ops-brainstorm-v1";
+
+let state = {
+  view: "grid",
+  bank: null,
+  selectedNode: null,     // node id
+  filter: "all",
+  search: "",
+  tool: "select",         // select | connect | add
+  addType: "idea",        // type to add when in add tool
+  connectFrom: null,      // node id when picking second endpoint
+  connectHover: null,     // node id under cursor in connect mode
+  vb: { x: 0, y: 0, w: 1600, h: 1000 },
+  graphs: loadJSON(STORAGE_GRAPH, {}),
+  notes: loadJSON(STORAGE_NOTES, {}),
+};
+
+function loadJSON(key, def) { try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; } }
+function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
 const escape = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 1800); };
+const uid = () => "n" + Math.random().toString(36).slice(2, 9);
 
 //////////////////////////////////////////////////////////////////
-// RENDER: Grid view
+// GRAPH model
+//////////////////////////////////////////////////////////////////
+function getGraph(bankId) {
+  if (state.graphs[bankId]) return state.graphs[bankId];
+  state.graphs[bankId] = generateInitialGraph(bankId);
+  saveJSON(STORAGE_GRAPH, state.graphs);
+  return state.graphs[bankId];
+}
+
+function generateInitialGraph(bankId) {
+  const bank = MOCK_BANKS.find(b => b.id === bankId);
+  if (!bank) return { nodes: [], edges: [] };
+  const nodes = []; const edges = [];
+
+  const W = 1600, H = 1000, cx = W/2, cy = H/2;
+
+  nodes.push({ id: "n_bank", type: "bank", label: bank.name, sub: `fit ${bank.fitScore.toFixed(1)} · ${bank.bottlenecks.length} bottlenecks`, x: cx, y: cy });
+
+  // group bottlenecks by category
+  const byCat = {};
+  for (const cat of Object.keys(CATEGORIES)) byCat[cat] = [];
+  for (const bn of bank.bottlenecks) {
+    const [id, sev] = bn.split(":");
+    const tax = TAXONOMY[id]; if (!tax) continue;
+    byCat[tax.category].push({ id, sev, tax });
+  }
+
+  const nonEmpty = Object.entries(byCat).filter(([_, items]) => items.length > 0);
+  const r1 = 280, r2 = 200;
+  nonEmpty.forEach(([catId, items], i) => {
+    const a = (i / nonEmpty.length) * Math.PI * 2 - Math.PI / 2;
+    const cxC = cx + Math.cos(a) * r1;
+    const cyC = cy + Math.sin(a) * r1;
+    const catNodeId = "cat_" + catId;
+    nodes.push({ id: catNodeId, type: "category", label: CATEGORIES[catId].icon + "  " + CATEGORIES[catId].label,
+      color: CATEGORIES[catId].color, dataRef: { kind: "category", catId }, x: cxC, y: cyC, sub: items.length + " bottleneck" + (items.length>1?"s":"") });
+    edges.push({ id: uid(), from: "n_bank", to: catNodeId });
+
+    items.forEach((it, j) => {
+      const subA = a + (j - (items.length - 1) / 2) * 0.45;
+      const cxS = cxC + Math.cos(subA) * r2;
+      const cyS = cyC + Math.sin(subA) * r2;
+      const nodeId = "p_" + it.id;
+      nodes.push({ id: nodeId, type: "problem", label: it.tax.label, sev: it.sev, pkg: it.tax.package,
+        dataRef: { kind: "bottleneck", bottleneckId: it.id }, x: cxS, y: cyS });
+      edges.push({ id: uid(), from: catNodeId, to: nodeId });
+    });
+  });
+
+  return { nodes, edges };
+}
+
+function saveGraph() { saveJSON(STORAGE_GRAPH, state.graphs); }
+
+//////////////////////////////////////////////////////////////////
+// GRID VIEW (unchanged from before)
 //////////////////////////////////////////////////////////////////
 function renderGrid() {
   const banks = MOCK_BANKS.filter(b => {
@@ -453,13 +590,10 @@ function renderGrid() {
     if (!state.search) return true;
     const q = state.search.toLowerCase();
     return [b.name, b.country, b.subSector, b.hq].join(" ").toLowerCase().includes(q);
-  });
+  }).sort((a,b) => b.fitScore - a.fitScore);
 
-  banks.sort((a,b) => b.fitScore - a.fitScore);
-
-  // stats
-  const totalBn = MOCK_BANKS.reduce((sum, b) => sum + b.bottlenecks.length, 0);
-  const highBn = MOCK_BANKS.reduce((sum, b) => sum + b.bottlenecks.filter(x => x.endsWith(":high")).length, 0);
+  const totalBn = MOCK_BANKS.reduce((s, b) => s + b.bottlenecks.length, 0);
+  const highBn = MOCK_BANKS.reduce((s, b) => s + b.bottlenecks.filter(x => x.endsWith(":high")).length, 0);
   $("#stats-row").innerHTML = `
     <div class="stat-card"><div class="label">Banks in pipeline</div><div class="value">${MOCK_BANKS.length}</div></div>
     <div class="stat-card"><div class="label">🔥 Priority</div><div class="value accent">${MOCK_BANKS.filter(b=>b.priority).length}</div></div>
@@ -473,13 +607,7 @@ function renderGrid() {
       <div class="bank-card-head">
         <div>
           <div class="bank-card-name">${escape(b.name)}</div>
-          <div class="bank-card-meta">
-            <span>${escape(b.country)}</span>
-            <span>·</span>
-            <span>${escape(b.subSector)}</span>
-            <span>·</span>
-            <span>${escape(b.fteRange)}</span>
-          </div>
+          <div class="bank-card-meta"><span>${escape(b.country)}</span><span>·</span><span>${escape(b.subSector)}</span><span>·</span><span>${escape(b.fteRange)}</span></div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
           <div class="bank-card-score">${b.fitScore.toFixed(1)}</div>
@@ -487,38 +615,27 @@ function renderGrid() {
         </div>
       </div>
       <div class="bank-card-bottlenecks">
-        ${b.bottlenecks.map(bn => {
-          const sev = bn.split(":")[1];
-          return `<div class="bn-bar ${sev === "high" ? "high" : sev === "med" ? "med" : "low"}" title="${escape(bn)}"></div>`;
-        }).join("")}
+        ${b.bottlenecks.map(bn => { const sev = bn.split(":")[1]; return `<div class="bn-bar ${sev === "high" ? "high" : sev === "med" ? "med" : "low"}"></div>`; }).join("")}
       </div>
       <div class="bank-card-tags">
-        ${b.bottlenecks.slice(0, 4).map(bn => {
-          const id = bn.split(":")[0];
-          const tax = TAXONOMY[id];
-          return `<span class="bn-tag p${tax?.package || 1}">${escape(tax?.label || id)}</span>`;
-        }).join("")}
+        ${b.bottlenecks.slice(0, 4).map(bn => { const id = bn.split(":")[0]; const tax = TAXONOMY[id]; return `<span class="bn-tag p${tax?.package || 1}">${escape(tax?.label || id)}</span>`; }).join("")}
         ${b.bottlenecks.length > 4 ? `<span class="bn-tag">+${b.bottlenecks.length - 4} more</span>` : ''}
       </div>
-      <div class="bank-card-cta">Explore bottlenecks → bubble map</div>
+      <div class="bank-card-cta">Open whiteboard → drag, connect, brainstorm</div>
     </div>
-  `).join("") || `<div class="side-empty"><div class="icon">🔍</div>No banks match those filters.</div>`;
+  `).join("") || `<div class="side-empty"><div class="icon">🔍</div>No banks match.</div>`;
 
-  $$("#bank-grid .bank-card").forEach(el => {
-    el.addEventListener("click", () => openBank(el.dataset.bankId));
-  });
-
+  $$("#bank-grid .bank-card").forEach(el => el.addEventListener("click", () => openBank(el.dataset.bankId)));
   $("#breadcrumb").innerHTML = `<span class="crumb active">All banks</span>`;
 }
 
-//////////////////////////////////////////////////////////////////
-// RENDER: Explorer (radial bubbles)
-//////////////////////////////////////////////////////////////////
 function openBank(id) {
   state.bank = MOCK_BANKS.find(b => b.id === id);
-  state.category = null;
-  state.bottleneck = null;
+  state.selectedNode = null;
+  state.connectFrom = null;
+  state.tool = "select";
   state.view = "explorer";
+  state.vb = { x: 0, y: 0, w: 1600, h: 1000 };
   switchView();
   renderExplorer();
 }
@@ -534,452 +651,300 @@ function switchView() {
   }));
 }
 
+//////////////////////////////////////////////////////////////////
+// EXPLORER (Lucidchart-style)
+//////////////////////////////////////////////////////////////////
 function renderExplorer() {
   const b = state.bank;
   $("#exp-name").textContent = b.name;
   $("#exp-sub").textContent = `${b.hq} · ${b.subSector} · ${b.fteRange} · fit ${b.fitScore.toFixed(1)}/5`;
-
-  drawBubbles();
+  applyVB();
+  drawCanvas();
   renderSidePanel();
-  renderStickyBoard();
+  // tool button states
+  $$(".tool-btn[data-tool]").forEach(el => el.classList.toggle("active", el.dataset.tool === state.tool));
+  const svg = $("#canvas");
+  svg.classList.remove("tool-add", "tool-connect");
+  if (state.tool === "add") svg.classList.add("tool-add");
+  if (state.tool === "connect") svg.classList.add("tool-connect");
 }
 
-// Build bubble layout: center=bank, ring1=categories, ring2=bottlenecks-per-category
-function drawBubbles() {
-  const svg = $("#bubbles");
-  svg.innerHTML = "";
-  const b = state.bank;
+function drawCanvas() {
+  const g = getGraph(state.bank.id);
+  const gn = $("#g-nodes");
+  const ge = $("#g-edges");
+  const go = $("#g-overlay");
+  gn.innerHTML = "";
+  ge.innerHTML = "";
+  go.innerHTML = "";
 
-  const W = 1200, H = 800;
-  const cx = W / 2, cy = H / 2;
-
-  const bottlenecksByCat = {};
-  for (const cat of Object.keys(CATEGORIES)) bottlenecksByCat[cat] = [];
-  for (const bn of b.bottlenecks) {
-    const [id, sev] = bn.split(":");
-    const tax = TAXONOMY[id];
-    if (!tax) continue;
-    bottlenecksByCat[tax.category].push({ id, sev, tax });
+  // edges first (under)
+  for (const edge of g.edges) {
+    const a = g.nodes.find(n => n.id === edge.from);
+    const b = g.nodes.find(n => n.id === edge.to);
+    if (!a || !b) continue;
+    const line = svgEl("line", {
+      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      class: "edge" + (edge.dashed ? " dashed" : ""),
+      "data-edge": edge.id,
+      stroke: edge.dashed ? "#5eead4" : "#2f3a4b",
+      "stroke-width": 1.6,
+      "marker-end": edge.arrow ? "url(#arrow)" : "",
+      opacity: state.selectedNode && (edge.from === state.selectedNode || edge.to === state.selectedNode) ? 1 : 0.6,
+    });
+    line.addEventListener("click", (e) => { e.stopPropagation(); deleteEdgePrompt(edge.id); });
+    ge.appendChild(line);
   }
 
-  // Lay out categories in a ring
-  const cats = Object.entries(CATEGORIES);
-  const r1 = 220;
-  cats.forEach(([catId, catDef], i) => {
-    const angle = (i / cats.length) * Math.PI * 2 - Math.PI / 2;
-    const cxC = cx + Math.cos(angle) * r1;
-    const cyC = cy + Math.sin(angle) * r1;
-    const items = bottlenecksByCat[catId];
-    if (items.length === 0) return; // skip empty categories
+  // nodes
+  for (const node of g.nodes) {
+    const isSel = state.selectedNode === node.id;
+    const isSrc = state.connectFrom === node.id;
+    const isHover = state.connectHover === node.id;
+    const dimmed = state.tool === "connect" && state.connectFrom && state.connectFrom !== node.id && state.connectHover !== node.id;
+    const cls = ["node"];
+    if (isSel) cls.push("selected");
+    if (isSrc) cls.push("connect-source");
+    if (isHover) cls.push("connect-hover");
+    if (dimmed) cls.push("dimmed");
+    const grp = svgEl("g", { class: cls.join(" "), "data-node": node.id, transform: `translate(${node.x},${node.y})` });
 
-    // Draw line center→category
-    const line = svgEl("line", { x1: cx, y1: cy, x2: cxC, y2: cyC, class: "link" + (state.category === catId ? " active" : "") });
-    svg.appendChild(line);
-
-    // Category bubble
-    const catRadius = 50 + items.length * 5;
-    const isActive = state.category === catId;
-    const isDimmed = state.category && state.category !== catId;
-    const catG = svgEl("g", { class: "bubble" + (isActive ? " active" : "") + (isDimmed ? " dimmed" : ""), "data-cat": catId });
-    catG.appendChild(svgEl("circle", { cx: cxC, cy: cyC, r: catRadius, fill: catDef.color, "fill-opacity": ".18", stroke: catDef.color, "stroke-width": 2 }));
-    const catText = svgEl("text", { x: cxC, y: cyC - 4, "text-anchor": "middle", fill: "#fff", "font-weight": "700", "font-size": "16" });
-    catText.textContent = catDef.icon + "  " + catDef.label;
-    catG.appendChild(catText);
-    const catCount = svgEl("text", { x: cxC, y: cyC + 14, "text-anchor": "middle", fill: catDef.color, "font-size": "11", "font-weight": "600" });
-    catCount.textContent = `${items.length} bottleneck${items.length>1?"s":""}`;
-    catG.appendChild(catCount);
-    catG.addEventListener("click", () => { state.category = state.category === catId ? null : catId; state.bottleneck = null; renderExplorer(); });
-    svg.appendChild(catG);
-
-    // If this category is active, draw sub-bubbles
-    if (isActive) {
-      const subR = 160;
-      items.forEach((it, j) => {
-        const subAngle = angle + (j - (items.length - 1) / 2) * 0.35;
-        const cxS = cxC + Math.cos(subAngle) * subR;
-        const cyS = cyC + Math.sin(subAngle) * subR;
-        const sevColor = it.sev === "high" ? "#fb7185" : it.sev === "med" ? "#fbbf24" : "#94a3b8";
-        const radius = 38;
-
-        const linkSub = svgEl("line", { x1: cxC, y1: cyC, x2: cxS, y2: cyS, class: "link" + (state.bottleneck === it.id ? " active" : "") });
-        svg.appendChild(linkSub);
-
-        const isSelected = state.bottleneck === it.id;
-        const subG = svgEl("g", { class: "bubble" + (isSelected ? " active" : ""), "data-bn": it.id });
-        subG.appendChild(svgEl("circle", { cx: cxS, cy: cyS, r: radius, fill: sevColor, "fill-opacity": ".25", stroke: sevColor, "stroke-width": 2 }));
-        // pkg pill
-        const pkgColor = it.tax.package === 1 ? "#7dd3fc" : it.tax.package === 2 ? "#c4b5fd" : "#fdba74";
-        subG.appendChild(svgEl("circle", { cx: cxS + 26, cy: cyS - 26, r: 11, fill: pkgColor }));
-        const pkgT = svgEl("text", { x: cxS + 26, y: cyS - 22, "text-anchor": "middle", fill: "#000", "font-size": "11", "font-weight": "700" });
-        pkgT.textContent = `P${it.tax.package}`;
-        subG.appendChild(pkgT);
-
-        // Wrap label to up to 2 lines
-        const label = it.tax.label;
-        const words = label.split(" ");
-        const mid = Math.ceil(words.length / 2);
-        const line1 = words.slice(0, mid).join(" ");
-        const line2 = words.slice(mid).join(" ");
-        const t1 = svgEl("text", { x: cxS, y: cyS - 1, "text-anchor": "middle", fill: "#fff", "font-size": "11", "font-weight": "600" });
-        t1.textContent = line1;
-        subG.appendChild(t1);
-        if (line2) {
-          const t2 = svgEl("text", { x: cxS, y: cyS + 12, "text-anchor": "middle", fill: "#fff", "font-size": "11", "font-weight": "600" });
-          t2.textContent = line2;
-          subG.appendChild(t2);
-        }
-
-        subG.addEventListener("click", (e) => { e.stopPropagation(); state.bottleneck = it.id; renderExplorer(); });
-        svg.appendChild(subG);
-      });
+    const def = NODE_TYPES[node.type] || NODE_TYPES.note;
+    const r = node.r || def.radius;
+    let fill = node.color || def.color || "#94a3b8";
+    let stroke = def.stroke || fill;
+    if (node.type === "problem") {
+      const c = SEVERITY_COLOR[node.sev] || "#94a3b8";
+      fill = c; stroke = c;
     }
-  });
+    if (node.type === "category") {
+      fill = node.color || "#5eead4"; stroke = fill;
+    }
 
-  // Center bank bubble
-  const centerG = svgEl("g", { class: "bubble" + (state.category ? " dimmed" : "") });
-  centerG.appendChild(svgEl("circle", { cx, cy, r: 75, fill: "#0c1016", stroke: "#5eead4", "stroke-width": 3 }));
-  const tName = svgEl("text", { x: cx, y: cy - 5, "text-anchor": "middle", fill: "#fff", "font-weight": "800", "font-size": "20" });
-  tName.textContent = b.name;
-  centerG.appendChild(tName);
-  const tFit = svgEl("text", { x: cx, y: cy + 16, "text-anchor": "middle", fill: "#5eead4", "font-size": "13", "font-weight": "600" });
-  tFit.textContent = `fit ${b.fitScore.toFixed(1)} · ${b.bottlenecks.length} bottlenecks`;
-  centerG.appendChild(tFit);
-  centerG.addEventListener("click", () => { state.category = null; state.bottleneck = null; renderExplorer(); });
-  svg.appendChild(centerG);
+    grp.appendChild(svgEl("circle", { cx: 0, cy: 0, r: r, fill: fill, "fill-opacity": node.type === "bank" ? "1" : ".25", stroke: stroke, "stroke-width": node.type === "bank" ? 3 : 2, class: "bg" }));
+
+    // package pill for problems
+    if (node.type === "problem" && node.pkg) {
+      const pkgC = node.pkg === 1 ? "#7dd3fc" : node.pkg === 2 ? "#c4b5fd" : "#fdba74";
+      grp.appendChild(svgEl("circle", { cx: r - 6, cy: -r + 6, r: 12, fill: pkgC, stroke: "#0c1016", "stroke-width": 2 }));
+      const pt = svgEl("text", { x: r - 6, y: -r + 10, "text-anchor": "middle", fill: "#000", "font-size": "11", "font-weight": "700" });
+      pt.textContent = "P" + node.pkg;
+      grp.appendChild(pt);
+    }
+
+    // label (wrap)
+    const textColor = node.type === "bank" ? "#fff" : (node.type === "problem" || node.type === "category") ? "#fff" : (def.textColor || "#fff");
+    const fontSize = node.type === "bank" ? 18 : node.type === "category" ? 14 : 12;
+    const lines = wrap(node.label, node.type === "bank" ? 14 : 16);
+    const lineH = fontSize + 2;
+    const startY = -((lines.length - 1) / 2) * lineH;
+    lines.forEach((l, i) => {
+      const t = svgEl("text", { x: 0, y: startY + i * lineH + 4, "text-anchor": "middle", fill: textColor, "font-size": String(fontSize), "font-weight": node.type === "bank" ? "800" : "600" });
+      t.textContent = l;
+      grp.appendChild(t);
+    });
+
+    if (node.sub) {
+      const t = svgEl("text", { x: 0, y: startY + lines.length * lineH + 8, "text-anchor": "middle", fill: textColor, "font-size": "11", opacity: ".75" });
+      t.textContent = node.sub;
+      grp.appendChild(t);
+    }
+
+    // events
+    bindNodeInteractions(grp, node);
+    gn.appendChild(grp);
+  }
+
+  // overlay: connect-mode preview line
+  if (state.tool === "connect" && state.connectFrom) {
+    const src = g.nodes.find(n => n.id === state.connectFrom);
+    if (src) {
+      const m = mouseSvgPos();
+      go.appendChild(svgEl("line", { x1: src.x, y1: src.y, x2: m.x, y2: m.y, stroke: "#5eead4", "stroke-width": 2, "stroke-dasharray": "5 5", "pointer-events": "none" }));
+    }
+  }
+}
+
+function wrap(label, maxLen) {
+  if (!label) return [""];
+  const words = String(label).split(" ");
+  const out = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > maxLen && cur) { out.push(cur); cur = w; }
+    else cur = (cur + " " + w).trim();
+  }
+  if (cur) out.push(cur);
+  return out.slice(0, 3);
 }
 
 function svgEl(tag, attrs) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== "") el.setAttribute(k, v);
   return el;
 }
 
 //////////////////////////////////////////////////////////////////
-// SIDE PANEL
+// Node drag, click, double-click, right-click
 //////////////////////////////////////////////////////////////////
-function renderSidePanel() {
-  const aside = $("#side");
-  if (!state.bottleneck) {
-    aside.innerHTML = renderOverviewSide();
-    bindOverviewSide();
-    return;
-  }
-  const b = state.bank;
-  const bn = b.bottlenecks.find(x => x.startsWith(state.bottleneck + ":"));
-  const sev = bn.split(":")[1];
-  const tax = TAXONOMY[state.bottleneck];
-  const evidence = MOCK_EVIDENCE[state.bottleneck] || [];
-  const bullets = SOLUTION_BULLETS[state.bottleneck] || [];
-  const proof = PROOF_POINTS[tax.package];
-  const impacts = IMPACTS[tax.package];
-  const bnNotes = bankNotes(b.id);
-  const ideas = bnNotes.ideas[state.bottleneck] || [];
+let drag = null;        // { node, startX, startY, mouseStart, moved }
 
-  aside.innerHTML = `
-    <div class="side-header">
-      <div class="label">${CATEGORIES[tax.category].icon} ${CATEGORIES[tax.category].label}</div>
-      <h3>${escape(tax.label)}</h3>
-      <div class="side-tag-row">
-        <span class="pill sev-${sev}">${sev} severity</span>
-        <span class="pill pkg-${tax.package}">Package ${tax.package}</span>
-      </div>
-    </div>
-    <div class="side-body">
+function bindNodeInteractions(grp, node) {
+  grp.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (state.tool === "connect") {
+      // handled on click
+      return;
+    }
+    e.stopPropagation();
+    const pos = mouseSvgPos(e);
+    drag = { node, startX: node.x, startY: node.y, mouseStart: pos, moved: false };
+    grp.classList.add("dragging");
+  });
 
-      <div class="side-section">
-        <h4>📑 Evidence at ${escape(b.name)}</h4>
-        ${evidence.slice(0, 2).map(e => `<div class="evidence-block" style="margin-bottom: 8px">"${escape(e)}"</div>`).join("")}
-      </div>
-
-      <div class="side-section">
-        <h4>🛠️ How we'd solve it</h4>
-        <div class="solution-block">
-          <strong>${escape(tax.angle)}</strong>
-          <ul style="margin: 8px 0 0 20px; padding: 0;">
-            ${bullets.map(b => `<li style="margin-bottom: 4px">${escape(b)}</li>`).join("")}
-          </ul>
-        </div>
-      </div>
-
-      <div class="side-section">
-        <h4>📊 Expected impact</h4>
-        <div class="impact-stats">
-          ${impacts.slice(0, 4).map(i => `<div class="impact-stat"><div class="l">Outcome</div><div class="v" style="font-size: 13px">${escape(i)}</div></div>`).join("")}
-        </div>
-      </div>
-
-      <div class="side-section">
-        <h4>🎯 Proof point</h4>
-        <div class="solution-block">
-          <strong>${escape(proof.name)}</strong>
-          ${escape(proof.desc)}
-          <div style="margin-top: 6px"><a href="https://${proof.url}" target="_blank">${escape(proof.url)} ↗</a></div>
-        </div>
-      </div>
-
-      <div class="side-section">
-        <h4>💡 Brainstorm — ideas for ${escape(b.name)}</h4>
-        <div style="display: flex; gap: 6px">
-          <input id="idea-input" placeholder="Add an idea, hypothesis, or todo…" style="flex: 1" />
-          <button class="btn primary" id="add-idea">Add</button>
-        </div>
-        <div class="brainstorm-tools">
-          <button class="btn" id="suggest-idea">✨ Suggest</button>
-          <button class="btn" id="add-sticky-from-bn">📌 Pin to board</button>
-        </div>
-        <div class="ideas-list" id="ideas-list">
-          ${ideas.length === 0 ? `<div class="side-empty" style="padding: 20px"><div class="icon">💭</div>No ideas yet — start brainstorming.</div>` : ideas.map((idea, i) => `
-            <div class="idea ${idea.done ? "done" : ""}" data-i="${i}">
-              <input type="checkbox" ${idea.done ? "checked" : ""} />
-              <div class="text">${escape(idea.text)}</div>
-              <span class="x">×</span>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="side-section">
-        <h4>📨 Cold-email hook (auto-drafted)</h4>
-        <div class="evidence-block" style="font-style: normal; color: var(--text)">
-          ${escape(buildHook(b, tax, evidence[0]))}
-        </div>
-        <button class="btn" id="copy-hook" style="margin-top: 8px">Copy hook</button>
-      </div>
-
-    </div>
-  `;
-  bindSidePanel();
-}
-
-function buildHook(b, tax, evidence) {
-  return `Hi {Name}, ${evidence ? "saw '" + evidence + "' — " : ""}struck me as exactly the ${tax.label.toLowerCase()} pattern I solve. ${tax.angle.split(".")[0]}. Worth a 15-min look at ${b.name}?`;
-}
-
-function renderOverviewSide() {
-  const b = state.bank;
-  const cats = {};
-  for (const bn of b.bottlenecks) {
-    const [id, sev] = bn.split(":");
-    const tax = TAXONOMY[id];
-    if (!tax) continue;
-    if (!cats[tax.category]) cats[tax.category] = { high: 0, med: 0, low: 0 };
-    cats[tax.category][sev === "high" ? "high" : sev === "med" ? "med" : "low"]++;
-  }
-  const stickies = bankNotes(b.id).stickies.length;
-  const totalIdeas = Object.values(bankNotes(b.id).ideas || {}).reduce((s, arr) => s + arr.length, 0);
-
-  return `
-    <div class="overview-panel">
-      <div class="label" style="color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px">Overview</div>
-      <h3 style="margin-top: 4px">${escape(b.name)}</h3>
-      <div style="color: var(--muted); margin-top: 4px; font-size: 13px">Click a category bubble to drill in. Then click a sub-bubble to brainstorm.</div>
-
-      <div class="key-stats" style="margin-top: 16px">
-        <div class="key-stat"><div class="l">Fit score</div><div class="v" style="color: var(--accent)">${b.fitScore.toFixed(1)}</div></div>
-        <div class="key-stat"><div class="l">Bottlenecks</div><div class="v">${b.bottlenecks.length}</div></div>
-        <div class="key-stat"><div class="l">Notes</div><div class="v">${totalIdeas}</div></div>
-        <div class="key-stat"><div class="l">Stickies</div><div class="v">${stickies}</div></div>
-      </div>
-
-      <h4 style="margin-top: 20px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted)">Severity heatmap by category</h4>
-      <div class="heatmap" style="margin-top: 8px">
-        ${Object.entries(cats).map(([cat, sevs]) => {
-          const cd = CATEGORIES[cat];
-          const total = sevs.high + sevs.med + sevs.low;
-          return `
-            <div class="heatmap-row">
-              <div class="l">${cd.icon} ${cd.label}</div>
-              <div class="heatmap-bar">
-                ${sevs.high ? `<span style="width: ${sevs.high/total*100}%; background: var(--sev-high); float: left"></span>` : ''}
-                ${sevs.med  ? `<span style="width: ${sevs.med /total*100}%; background: var(--sev-med); float: left"></span>` : ''}
-                ${sevs.low  ? `<span style="width: ${sevs.low /total*100}%; background: var(--sev-low); float: left"></span>` : ''}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-
-      <div style="margin-top: 18px">
-        <button class="btn" style="width: 100%" data-act="open-board">📌 Open brainstorm board</button>
-      </div>
-      <div style="margin-top: 8px">
-        <button class="btn" style="width: 100%" data-act="open-bank-site">↗ Open ${escape(b.name)} website</button>
-      </div>
-    </div>
-  `;
-}
-
-function bindOverviewSide() {
-  $$("#side [data-act]").forEach(el => el.addEventListener("click", () => {
-    if (el.dataset.act === "open-board") toggleBoard(true);
-    else if (el.dataset.act === "open-bank-site") window.open(state.bank.url, "_blank");
-  }));
-}
-
-function bindSidePanel() {
-  // ideas
-  const ideasList = $("#ideas-list");
-  $("#add-idea").addEventListener("click", () => {
-    const v = $("#idea-input").value.trim();
-    if (!v) return;
-    const bn = bankNotes(state.bank.id);
-    if (!bn.ideas[state.bottleneck]) bn.ideas[state.bottleneck] = [];
-    bn.ideas[state.bottleneck].push({ text: v, done: false });
-    saveNotes(notes);
-    $("#idea-input").value = "";
+  grp.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (drag && drag.moved) return; // ignore click after drag
+    if (state.tool === "connect") {
+      handleConnectClick(node);
+      return;
+    }
+    state.selectedNode = node.id === state.selectedNode ? null : node.id;
+    drawCanvas();
     renderSidePanel();
   });
-  $("#idea-input").addEventListener("keydown", e => { if (e.key === "Enter") $("#add-idea").click(); });
 
-  $$("#ideas-list .idea").forEach(el => {
-    const i = parseInt(el.dataset.i);
-    el.querySelector("input").addEventListener("change", () => {
-      const bn = bankNotes(state.bank.id);
-      bn.ideas[state.bottleneck][i].done = !bn.ideas[state.bottleneck][i].done;
-      saveNotes(notes); renderSidePanel();
-    });
-    el.querySelector(".x").addEventListener("click", () => {
-      const bn = bankNotes(state.bank.id);
-      bn.ideas[state.bottleneck].splice(i, 1);
-      saveNotes(notes); renderSidePanel();
-    });
+  grp.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    promptRename(node);
   });
 
-  $("#suggest-idea").addEventListener("click", () => {
-    const tax = TAXONOMY[state.bottleneck];
-    const suggestions = [
-      `Map the current customer journey for ${tax.label.toLowerCase()}`,
-      `Quick POC: solve only ${SOLUTION_BULLETS[state.bottleneck]?.[0] || "the first bullet"} in 2 weeks`,
-      `Find one named exec who owns ${CATEGORIES[tax.category].label}`,
-      `Pull 5 customer review quotes as further evidence`,
-      `Mock the agent flow on a whiteboard before coding`,
-    ];
-    const pick = suggestions[Math.floor(Math.random() * suggestions.length)];
-    $("#idea-input").value = pick;
-    toast("Suggestion drafted — edit and add");
+  grp.addEventListener("contextmenu", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    state.selectedNode = node.id;
+    drawCanvas(); renderSidePanel();
+    showCtxMenu(e.clientX, e.clientY, [
+      { label: "✏️ Rename", action: () => promptRename(node) },
+      { label: "↗ Connect from here", action: () => { state.tool = "connect"; state.connectFrom = node.id; renderExplorer(); } },
+      { label: "🎨 Change type…", submenu: Object.keys(NODE_TYPES).filter(t => !["bank","category"].includes(t)).map(t => ({
+        label: NODE_TYPES[t].label, action: () => { node.type = t; if (t !== "problem") delete node.sev; saveGraph(); drawCanvas(); }
+      })) },
+      { divider: true },
+      { label: "📋 Duplicate", action: () => duplicateNode(node) },
+      { label: "🗑️ Delete", action: () => deleteNode(node), danger: true },
+    ]);
   });
 
-  $("#add-sticky-from-bn").addEventListener("click", () => {
-    const bn = bankNotes(state.bank.id);
-    const tax = TAXONOMY[state.bottleneck];
-    bn.stickies.push({
-      text: `${tax.label}\n\n${tax.angle}`,
-      color: tax.package, r: (Math.random() * 4 - 2).toFixed(1),
-    });
-    saveNotes(notes); renderStickyBoard(); toggleBoard(true);
-    toast("Pinned to brainstorm board");
+  grp.addEventListener("mouseenter", () => {
+    if (state.tool === "connect" && state.connectFrom && state.connectFrom !== node.id) {
+      state.connectHover = node.id;
+      drawCanvas();
+    }
   });
-
-  $("#copy-hook").addEventListener("click", async () => {
-    const hookText = $(".side-section:last-child .evidence-block").textContent.trim();
-    await navigator.clipboard.writeText(hookText);
-    toast("Hook copied to clipboard");
+  grp.addEventListener("mouseleave", () => {
+    if (state.connectHover === node.id) { state.connectHover = null; drawCanvas(); }
   });
 }
 
-//////////////////////////////////////////////////////////////////
-// BRAINSTORM BOARD (bottom drawer)
-//////////////////////////////////////////////////////////////////
-function toggleBoard(force) {
-  const el = $("#canvas-bottom");
-  const next = typeof force === "boolean" ? force : !el.classList.contains("open");
-  el.classList.toggle("open", next);
-}
-
-function renderStickyBoard() {
-  if (!state.bank) return;
-  const board = $("#sticky-board");
-  const bn = bankNotes(state.bank.id);
-  $("#sticky-count").textContent = bn.stickies.length;
-  board.innerHTML = bn.stickies.map((s, i) => `
-    <div class="sticky color-${s.color || ""}" style="--r: ${s.r || 0}deg" data-i="${i}">
-      <span class="x">×</span>
-      <textarea data-i="${i}" placeholder="…">${escape(s.text)}</textarea>
-    </div>
-  `).join("") + `<div class="sticky add" id="add-sticky">+ Add sticky</div>`;
-
-  $("#add-sticky").addEventListener("click", () => {
-    bn.stickies.push({ text: "", color: Math.floor(Math.random() * 4) + 1, r: (Math.random() * 4 - 2).toFixed(1) });
-    saveNotes(notes); renderStickyBoard();
-  });
-  $$("#sticky-board textarea").forEach(t => t.addEventListener("input", () => {
-    bn.stickies[parseInt(t.dataset.i)].text = t.value;
-    saveNotes(notes);
-  }));
-  $$("#sticky-board .x").forEach((x, _, arr) => x.addEventListener("click", (e) => {
-    const i = parseInt(e.target.parentElement.dataset.i);
-    bn.stickies.splice(i, 1);
-    saveNotes(notes); renderStickyBoard();
-  }));
-}
-
-//////////////////////////////////////////////////////////////////
-// EVENTS
-//////////////////////////////////////////////////////////////////
-$("#filter-bar").addEventListener("click", e => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  $$(".chip").forEach(c => c.classList.toggle("active", c === chip));
-  state.filter = chip.dataset.filter;
-  renderGrid();
-});
-$("#search").addEventListener("input", e => { state.search = e.target.value; if (state.view === "grid") renderGrid(); });
-$("#btn-shuffle").addEventListener("click", () => {
-  // randomise severities in mock data — simulates a re-scan
-  for (const b of MOCK_BANKS) {
-    b.bottlenecks = b.bottlenecks.map(bn => {
-      const [id] = bn.split(":");
-      const sev = ["high","med","low"][Math.floor(Math.random() * 3)];
-      return `${id}:${sev}`;
-    });
-    b.fitScore = Math.round((3.5 + Math.random() * 1.4) * 10) / 10;
-  }
-  if (state.view === "grid") renderGrid();
-  else renderExplorer();
-  toast("Shuffled mock severities — POC demo only");
-});
-$("#btn-board").addEventListener("click", () => {
-  if (!state.bank) {
-    toast("Pick a bank first to brainstorm");
+function handleConnectClick(node) {
+  if (!state.connectFrom) {
+    state.connectFrom = node.id;
+    drawCanvas();
+    toast("Pick a target bubble to connect to");
     return;
   }
-  if (state.view !== "explorer") { state.view = "explorer"; switchView(); renderExplorer(); }
-  toggleBoard(true);
-});
-$("#canvas-bottom-handle").addEventListener("click", () => toggleBoard());
-$("#btn-zoom-in").addEventListener("click", () => zoomAt(1.2, null));
-$("#btn-zoom-out").addEventListener("click", () => zoomAt(1/1.2, null));
-$("#btn-reset-view").addEventListener("click", () => {
-  state.vb = { x: 0, y: 0, w: 1200, h: 800 };
-  applyVB();
-  state.category = null; state.bottleneck = null; renderExplorer();
-});
+  if (state.connectFrom === node.id) {
+    state.connectFrom = null;
+    drawCanvas();
+    return;
+  }
+  const g = getGraph(state.bank.id);
+  // check if edge exists
+  const existing = g.edges.find(e => (e.from === state.connectFrom && e.to === node.id) || (e.from === node.id && e.to === state.connectFrom));
+  if (existing) {
+    toast("Edge already exists");
+  } else {
+    g.edges.push({ id: uid(), from: state.connectFrom, to: node.id, arrow: true, dashed: true });
+    saveGraph();
+    toast("Connected ✓");
+  }
+  state.connectFrom = null;
+  state.connectHover = null;
+  drawCanvas();
+}
 
-// SVG → user space coordinate mapping for cursor-anchored zoom
-function svgPoint(svg, evt) {
+function promptRename(node) {
+  const v = prompt("Rename bubble:", node.label);
+  if (v == null) return;
+  node.label = v.trim() || node.label;
+  saveGraph();
+  drawCanvas();
+  renderSidePanel();
+}
+
+function duplicateNode(node) {
+  const g = getGraph(state.bank.id);
+  const nn = JSON.parse(JSON.stringify(node));
+  nn.id = uid();
+  nn.x += 80; nn.y += 80;
+  g.nodes.push(nn);
+  saveGraph();
+  state.selectedNode = nn.id;
+  drawCanvas();
+  renderSidePanel();
+}
+
+function deleteNode(node) {
+  if (node.type === "bank") return toast("Can't delete the central bank");
+  const g = getGraph(state.bank.id);
+  g.nodes = g.nodes.filter(n => n.id !== node.id);
+  g.edges = g.edges.filter(e => e.from !== node.id && e.to !== node.id);
+  if (state.selectedNode === node.id) state.selectedNode = null;
+  saveGraph();
+  drawCanvas();
+  renderSidePanel();
+}
+
+function deleteEdgePrompt(edgeId) {
+  const g = getGraph(state.bank.id);
+  g.edges = g.edges.filter(e => e.id !== edgeId);
+  saveGraph();
+  drawCanvas();
+  toast("Edge removed");
+}
+
+//////////////////////////////////////////////////////////////////
+// Canvas pan / zoom / global drag
+//////////////////////////////////////////////////////////////////
+let canvasPan = null;
+
+function mouseSvgPos(evt) {
+  const svg = $("#canvas");
+  const e = evt || lastMouseEvent;
+  if (!e) return { x: state.vb.x + state.vb.w/2, y: state.vb.y + state.vb.h/2 };
   const pt = svg.createSVGPoint();
-  pt.x = evt.clientX; pt.y = evt.clientY;
+  pt.x = e.clientX; pt.y = e.clientY;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+let lastMouseEvent = null;
+
+function applyVB() {
+  $("#canvas").setAttribute("viewBox", `${state.vb.x} ${state.vb.y} ${state.vb.w} ${state.vb.h}`);
 }
 
 function zoomAt(factor, evt) {
-  const svg = $("#bubbles");
-  const W = 1200, H = 800;
-  const minW = 300, maxW = 2400;          // zoom limits
+  const minW = 400, maxW = 4000;
   const newW = state.vb.w / factor;
   const newH = state.vb.h / factor;
   if (newW < minW || newW > maxW) return;
-
   let cx, cy;
   if (evt) {
-    const p = svgPoint(svg, evt);          // cursor in user-space
-    // keep that point fixed under the cursor
+    const p = mouseSvgPos(evt);
     const tx = (p.x - state.vb.x) / state.vb.w;
     const ty = (p.y - state.vb.y) / state.vb.h;
     cx = p.x - tx * newW;
     cy = p.y - ty * newH;
   } else {
-    // anchor on viewBox center
     cx = state.vb.x + (state.vb.w - newW) / 2;
     cy = state.vb.y + (state.vb.h - newH) / 2;
   }
@@ -987,48 +952,443 @@ function zoomAt(factor, evt) {
   applyVB();
 }
 
-function applyVB() {
-  const { x, y, w, h } = state.vb;
-  $("#bubbles").setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+function fitToContent() {
+  const g = getGraph(state.bank.id);
+  if (!g.nodes.length) return;
+  const xs = g.nodes.map(n => n.x), ys = g.nodes.map(n => n.y);
+  const pad = 200;
+  const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad;
+  const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+  const w = Math.max(1000, maxX - minX), h = Math.max(700, maxY - minY);
+  state.vb = { x: minX, y: minY, w, h };
+  applyVB();
 }
 
-// Mouse wheel zoom + click-drag pan
-(function bindCanvasInteraction() {
-  const svg = $("#bubbles");
+(function bindCanvas() {
+  const svg = $("#canvas");
   svg.addEventListener("wheel", (e) => {
+    if (state.view !== "explorer") return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.12 : 1/1.12;
     zoomAt(factor, e);
   }, { passive: false });
 
-  let dragging = false, last = null;
   svg.addEventListener("mousedown", (e) => {
-    // ignore left click on a bubble — treat that as click-to-select; pan only on background or middle/right mouse
-    const onBubble = e.target.closest(".bubble");
-    if (onBubble && e.button === 0) return;
-    dragging = true;
-    last = svgPoint(svg, e);
-    svg.style.cursor = "grabbing";
+    if (state.view !== "explorer") return;
+    if (e.target.closest(".node") || e.target.closest(".edge")) return; // node handled in own handler
+    if (state.tool === "add" && e.button === 0) {
+      // place a new bubble
+      const p = mouseSvgPos(e);
+      const g = getGraph(state.bank.id);
+      const def = NODE_TYPES[state.addType] || NODE_TYPES.idea;
+      const node = { id: uid(), type: state.addType, label: def.label + " " + (g.nodes.filter(n => n.type === state.addType).length + 1), x: p.x, y: p.y };
+      g.nodes.push(node);
+      saveGraph();
+      state.selectedNode = node.id;
+      drawCanvas();
+      renderSidePanel();
+      // auto-rename
+      setTimeout(() => promptRename(node), 50);
+      return;
+    }
+    if (state.tool === "connect" && e.button === 0) {
+      // clicking blank cancels
+      if (state.connectFrom) { state.connectFrom = null; drawCanvas(); }
+      return;
+    }
+    // pan
+    canvasPan = { startMouse: { x: e.clientX, y: e.clientY }, startVB: { ...state.vb } };
+    svg.classList.add("dragging");
   });
-  window.addEventListener("mousemove", (e) => {
-    if (!dragging) return;
-    const p = svgPoint(svg, e);
-    state.vb.x -= (p.x - last.x);
-    state.vb.y -= (p.y - last.y);
-    applyVB();
-    last = svgPoint(svg, e);   // recompute under new viewBox
-  });
-  window.addEventListener("mouseup", () => { dragging = false; const svg = $("#bubbles"); if (svg) svg.style.cursor = ""; });
 
-  // Pinch-zoom on trackpad: ctrl+wheel handled above (browsers fire wheel with ctrlKey for pinch)
+  window.addEventListener("mousemove", (e) => {
+    lastMouseEvent = e;
+    if (drag) {
+      const p = mouseSvgPos(e);
+      const dx = p.x - drag.mouseStart.x;
+      const dy = p.y - drag.mouseStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      drag.node.x = drag.startX + dx;
+      drag.node.y = drag.startY + dy;
+      // update transform without full redraw
+      const grp = $(`[data-node="${drag.node.id}"]`);
+      if (grp) grp.setAttribute("transform", `translate(${drag.node.x},${drag.node.y})`);
+      // update edges
+      $$(`#g-edges line`).forEach(l => {
+        const eid = l.getAttribute("data-edge");
+        const g = getGraph(state.bank.id);
+        const ed = g.edges.find(x => x.id === eid);
+        if (!ed) return;
+        if (ed.from === drag.node.id) { l.setAttribute("x1", drag.node.x); l.setAttribute("y1", drag.node.y); }
+        if (ed.to   === drag.node.id) { l.setAttribute("x2", drag.node.x); l.setAttribute("y2", drag.node.y); }
+      });
+      return;
+    }
+    if (canvasPan) {
+      const dx = (e.clientX - canvasPan.startMouse.x) * (state.vb.w / svg.clientWidth);
+      const dy = (e.clientY - canvasPan.startMouse.y) * (state.vb.h / svg.clientHeight);
+      state.vb.x = canvasPan.startVB.x - dx;
+      state.vb.y = canvasPan.startVB.y - dy;
+      applyVB();
+      return;
+    }
+    if (state.tool === "connect" && state.connectFrom) {
+      drawCanvas();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (drag) {
+      drag.node.x = Math.round(drag.node.x);
+      drag.node.y = Math.round(drag.node.y);
+      saveGraph();
+      const grp = $(`[data-node="${drag.node.id}"]`);
+      if (grp) grp.classList.remove("dragging");
+      drag = null;
+    }
+    if (canvasPan) {
+      svg.classList.remove("dragging");
+      canvasPan = null;
+    }
+  });
+
+  svg.addEventListener("click", (e) => {
+    if (e.target.closest(".node") || e.target.closest(".edge")) return;
+    if (state.selectedNode) { state.selectedNode = null; drawCanvas(); renderSidePanel(); }
+  });
 })();
 
+//////////////////////////////////////////////////////////////////
+// Toolbar
+//////////////////////////////////////////////////////////////////
+$$(".tool-btn[data-tool]").forEach(el => el.addEventListener("click", () => {
+  const t = el.dataset.tool;
+  if (state.tool === t && t === "add") { hidePalette(); state.tool = "select"; renderExplorer(); return; }
+  state.tool = t;
+  state.connectFrom = null;
+  if (t === "add") showPalette(); else hidePalette();
+  renderExplorer();
+}));
+
+function showPalette() { $("#add-palette").classList.add("show"); }
+function hidePalette() { $("#add-palette").classList.remove("show"); }
+
+$$("#add-palette .add-type").forEach(el => el.addEventListener("click", () => {
+  state.addType = el.dataset.addType;
+  hidePalette();
+  toast("Click on the canvas to place a " + state.addType);
+}));
+
+$("#btn-zoom-in").addEventListener("click", () => zoomAt(1.2, null));
+$("#btn-zoom-out").addEventListener("click", () => zoomAt(1/1.2, null));
+$("#btn-fit").addEventListener("click", () => fitToContent());
+$("#btn-reset-layout").addEventListener("click", () => {
+  if (!confirm("Discard your custom layout and regenerate from data?")) return;
+  delete state.graphs[state.bank.id];
+  state.selectedNode = null;
+  saveGraph();
+  drawCanvas();
+  fitToContent();
+  toast("Layout reset");
+});
+$("#btn-delete").addEventListener("click", () => {
+  if (!state.selectedNode) return toast("Pick a bubble first");
+  const g = getGraph(state.bank.id);
+  const node = g.nodes.find(n => n.id === state.selectedNode);
+  if (node) deleteNode(node);
+});
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    if (state.bottleneck) { state.bottleneck = null; renderExplorer(); }
-    else if (state.category) { state.category = null; renderExplorer(); }
-    else if (state.view === "explorer") { state.view = "grid"; state.bank = null; switchView(); renderGrid(); }
+  if (state.view !== "explorer") {
+    if (e.key === "Escape" && state.bank) { state.view = "grid"; state.bank = null; switchView(); renderGrid(); }
+    return;
   }
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "v" || e.key === "V") { state.tool = "select"; renderExplorer(); }
+  else if (e.key === "c" || e.key === "C") { state.tool = "connect"; renderExplorer(); }
+  else if (e.key === "a" || e.key === "A") { state.tool = "add"; showPalette(); renderExplorer(); }
+  else if (e.key === "Delete" || e.key === "Backspace") {
+    if (state.selectedNode) {
+      const g = getGraph(state.bank.id);
+      const node = g.nodes.find(n => n.id === state.selectedNode);
+      if (node) deleteNode(node);
+    }
+  } else if (e.key === "Escape") {
+    if (state.connectFrom) { state.connectFrom = null; drawCanvas(); }
+    else if (state.selectedNode) { state.selectedNode = null; drawCanvas(); renderSidePanel(); }
+    else { state.view = "grid"; state.bank = null; switchView(); renderGrid(); }
+  } else if (e.key === "f" || e.key === "F") fitToContent();
+});
+
+//////////////////////////////////////////////////////////////////
+// CTX menu
+//////////////////////////////////////////////////////////////////
+function showCtxMenu(x, y, items) {
+  const m = $("#ctx-menu");
+  m.innerHTML = items.map((it, i) => it.divider
+    ? `<div class="ctx-divider"></div>`
+    : `<div class="ctx-item ${it.danger ? "danger" : ""}" data-i="${i}">${escape(it.label)}${it.submenu ? " ›" : ""}</div>`).join("");
+  m.style.left = x + "px"; m.style.top = y + "px";
+  m.classList.add("show");
+  $$(".ctx-item", m).forEach(el => el.addEventListener("click", () => {
+    const it = items[parseInt(el.dataset.i)];
+    if (!it) return;
+    if (it.submenu) {
+      showCtxMenu(x + 180, y, it.submenu);
+      return;
+    }
+    if (it.action) it.action();
+    hideCtxMenu();
+  }));
+}
+function hideCtxMenu() { $("#ctx-menu").classList.remove("show"); }
+document.addEventListener("click", (e) => { if (!e.target.closest("#ctx-menu")) hideCtxMenu(); });
+
+//////////////////////////////////////////////////////////////////
+// SIDE PANEL
+//////////////////////////////////////////////////////////////////
+function bankNotes(bankId) { if (!state.notes[bankId]) state.notes[bankId] = { ideas: {} }; return state.notes[bankId]; }
+
+function renderSidePanel() {
+  const aside = $("#side");
+  if (!state.bank) { aside.innerHTML = ""; return; }
+  if (!state.selectedNode) { aside.innerHTML = renderOverviewSide(); bindOverviewSide(); return; }
+
+  const g = getGraph(state.bank.id);
+  const node = g.nodes.find(n => n.id === state.selectedNode);
+  if (!node) { aside.innerHTML = renderOverviewSide(); bindOverviewSide(); return; }
+
+  if (node.type === "problem" && node.dataRef?.bottleneckId) renderProblemSide(node);
+  else if (node.type === "bank") aside.innerHTML = renderOverviewSide(), bindOverviewSide();
+  else renderGenericNodeSide(node);
+}
+
+function renderProblemSide(node) {
+  const aside = $("#side");
+  const tax = TAXONOMY[node.dataRef.bottleneckId];
+  if (!tax) return aside.innerHTML = renderGenericNodeSide(node);
+  const sev = node.sev || tax.defaultSev;
+  const evidence = MOCK_EVIDENCE[node.dataRef.bottleneckId] || [];
+  const bullets = SOLUTION_BULLETS[node.dataRef.bottleneckId] || [];
+  const proof = PROOF_POINTS[tax.package];
+  const impacts = IMPACTS[tax.package];
+  const bn = bankNotes(state.bank.id);
+  const ideas = bn.ideas[node.dataRef.bottleneckId] || [];
+
+  aside.innerHTML = `
+    <div class="side-header">
+      <div class="label">${CATEGORIES[tax.category].icon} ${CATEGORIES[tax.category].label}</div>
+      <h3>${escape(node.label)}</h3>
+      <div class="side-tag-row">
+        <span class="pill sev-${sev}">${sev} severity</span>
+        <span class="pill pkg-${tax.package}">Package ${tax.package}</span>
+      </div>
+    </div>
+    <div class="side-body">
+      <div class="side-section">
+        <h4>📑 Evidence</h4>
+        ${evidence.slice(0, 2).map(e => `<div class="evidence-block" style="margin-bottom: 8px">"${escape(e)}"</div>`).join("")}
+      </div>
+      <div class="side-section">
+        <h4>🛠️ How we'd solve it</h4>
+        <div class="solution-block">
+          <strong>${escape(tax.angle)}</strong>
+          <ul style="margin: 8px 0 0 20px">
+            ${bullets.map(b => `<li>${escape(b)}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+      <div class="side-section">
+        <h4>📊 Expected impact</h4>
+        <div class="impact-stats">${impacts.map(i => `<div class="impact-stat"><div class="l">Outcome</div><div class="v" style="font-size: 13px">${escape(i)}</div></div>`).join("")}</div>
+      </div>
+      <div class="side-section">
+        <h4>🎯 Proof point</h4>
+        <div class="solution-block"><strong>${escape(proof.name)}</strong>${escape(proof.desc)}</div>
+      </div>
+      <div class="side-section">
+        <h4>💡 Brainstorm</h4>
+        <div style="display: flex; gap: 6px">
+          <input id="idea-input" placeholder="Add an idea or todo…" style="flex: 1" />
+          <button class="btn primary" id="add-idea">Add</button>
+        </div>
+        <div style="display: flex; gap: 6px; margin-top: 8px">
+          <button class="btn" id="suggest-idea">✨ Suggest</button>
+          <button class="btn" id="spawn-solution">⚡ Spawn solution bubble</button>
+        </div>
+        <div class="ideas-list" id="ideas-list">
+          ${ideas.length === 0 ? `<div class="side-empty" style="padding: 20px"><div class="icon">💭</div>No ideas yet.</div>` : ideas.map((idea, i) => `
+            <div class="idea ${idea.done ? "done" : ""}" data-i="${i}">
+              <input type="checkbox" ${idea.done ? "checked" : ""} />
+              <div class="text">${escape(idea.text)}</div>
+              <span class="x">×</span>
+            </div>`).join("")}
+        </div>
+      </div>
+      <div class="side-section">
+        <h4>📨 Cold-email hook (auto-drafted)</h4>
+        <div class="evidence-block" style="font-style: normal; color: var(--text)" id="hook-text">${escape(buildHook(state.bank, tax, evidence[0]))}</div>
+        <button class="btn" id="copy-hook" style="margin-top: 8px">Copy hook</button>
+      </div>
+    </div>
+  `;
+
+  $("#add-idea").addEventListener("click", () => {
+    const v = $("#idea-input").value.trim();
+    if (!v) return;
+    if (!bn.ideas[node.dataRef.bottleneckId]) bn.ideas[node.dataRef.bottleneckId] = [];
+    bn.ideas[node.dataRef.bottleneckId].push({ text: v, done: false });
+    saveJSON(STORAGE_NOTES, state.notes);
+    renderSidePanel();
+  });
+  $("#idea-input").addEventListener("keydown", e => { if (e.key === "Enter") $("#add-idea").click(); });
+  $$("#ideas-list .idea").forEach(el => {
+    const i = parseInt(el.dataset.i);
+    el.querySelector("input").addEventListener("change", () => {
+      bn.ideas[node.dataRef.bottleneckId][i].done = !bn.ideas[node.dataRef.bottleneckId][i].done;
+      saveJSON(STORAGE_NOTES, state.notes); renderSidePanel();
+    });
+    el.querySelector(".x").addEventListener("click", () => {
+      bn.ideas[node.dataRef.bottleneckId].splice(i, 1);
+      saveJSON(STORAGE_NOTES, state.notes); renderSidePanel();
+    });
+  });
+  $("#suggest-idea").addEventListener("click", () => {
+    const suggestions = [
+      `Map current customer journey for ${tax.label.toLowerCase()}`,
+      `2-week POC: solve "${bullets[0]}" only`,
+      `Identify exec who owns ${CATEGORIES[tax.category].label}`,
+      `Pull 5 customer review quotes for evidence`,
+      `Whiteboard the agent flow before coding`,
+    ];
+    $("#idea-input").value = suggestions[Math.floor(Math.random() * suggestions.length)];
+  });
+  $("#spawn-solution").addEventListener("click", () => {
+    const g = getGraph(state.bank.id);
+    const sn = { id: uid(), type: "solution", label: bullets[0] || tax.angle.split(".")[0], x: node.x + 200, y: node.y + 60 };
+    g.nodes.push(sn);
+    g.edges.push({ id: uid(), from: node.id, to: sn.id, dashed: true, arrow: true });
+    saveGraph();
+    drawCanvas();
+    toast("Solution bubble spawned, connected to problem");
+  });
+  $("#copy-hook").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("#hook-text").textContent.trim());
+    toast("Hook copied");
+  });
+}
+
+function renderGenericNodeSide(node) {
+  const aside = $("#side");
+  const def = NODE_TYPES[node.type] || NODE_TYPES.note;
+  aside.innerHTML = `
+    <div class="side-header">
+      <div class="label">${escape(def.label)}</div>
+      <h3 contenteditable="true" id="node-rename">${escape(node.label)}</h3>
+      <div class="side-tag-row">
+        <span class="pill type-${node.type}">${escape(def.label)}</span>
+      </div>
+    </div>
+    <div class="side-body">
+      <div class="side-section">
+        <h4>Notes</h4>
+        <textarea id="node-notes" placeholder="Free-form notes for this bubble…">${escape(node.notes || "")}</textarea>
+      </div>
+      <div class="side-section">
+        <h4>Quick actions</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">
+          <button class="btn" data-act="duplicate">📋 Duplicate</button>
+          <button class="btn" data-act="connect">↗ Connect from here</button>
+          <button class="btn" data-act="change-type">🎨 Change type</button>
+          <button class="btn" data-act="delete" style="color: var(--hot)">🗑️ Delete</button>
+        </div>
+      </div>
+    </div>
+  `;
+  $("#node-rename").addEventListener("blur", () => {
+    node.label = $("#node-rename").innerText.trim() || node.label;
+    saveGraph(); drawCanvas();
+  });
+  $("#node-rename").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#node-rename").blur(); } });
+  $("#node-notes").addEventListener("input", () => { node.notes = $("#node-notes").value; saveGraph(); });
+  $$("#side [data-act]").forEach(el => el.addEventListener("click", () => {
+    const a = el.dataset.act;
+    if (a === "duplicate") duplicateNode(node);
+    else if (a === "connect") { state.tool = "connect"; state.connectFrom = node.id; renderExplorer(); }
+    else if (a === "delete") deleteNode(node);
+    else if (a === "change-type") {
+      const types = Object.keys(NODE_TYPES).filter(t => !["bank","category"].includes(t));
+      const cur = types.indexOf(node.type);
+      node.type = types[(cur + 1) % types.length];
+      saveGraph(); drawCanvas(); renderSidePanel();
+    }
+  }));
+}
+
+function renderOverviewSide() {
+  const b = state.bank;
+  const g = getGraph(b.id);
+  const counts = { problem: 0, solution: 0, idea: 0, action: 0, person: 0, note: 0, category: 0 };
+  for (const n of g.nodes) counts[n.type] = (counts[n.type] || 0) + 1;
+  return `
+    <div class="overview-panel">
+      <div class="label" style="color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px">Whiteboard</div>
+      <h3 style="margin-top: 4px">${escape(b.name)}</h3>
+      <div style="color: var(--muted); margin-top: 4px; font-size: 13px">Drag bubbles, add new ones (A), connect them (C), brainstorm in-place.</div>
+      <div class="key-stats" style="margin-top: 16px">
+        <div class="key-stat"><div class="l">Fit score</div><div class="v" style="color: var(--accent)">${b.fitScore.toFixed(1)}</div></div>
+        <div class="key-stat"><div class="l">Bubbles</div><div class="v">${g.nodes.length}</div></div>
+        <div class="key-stat"><div class="l">Connections</div><div class="v">${g.edges.length}</div></div>
+        <div class="key-stat"><div class="l">Solutions</div><div class="v" style="color: var(--accent)">${counts.solution || 0}</div></div>
+      </div>
+
+      <h4 style="margin-top: 18px; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted)">Bubble inventory</h4>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px">
+        ${Object.entries(counts).map(([type, n]) => n ? `
+          <div class="key-stat" style="padding: 8px"><div class="l">${escape(NODE_TYPES[type]?.label || type)}</div><div class="v" style="font-size: 16px">${n}</div></div>
+        ` : "").join("")}
+      </div>
+
+      <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 6px">
+        <button class="btn" data-act="open-bank-site">↗ Open ${escape(b.name)} website</button>
+        <button class="btn" data-act="export-json">⤓ Export whiteboard JSON</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindOverviewSide() {
+  $$("#side [data-act]").forEach(el => el.addEventListener("click", () => {
+    if (el.dataset.act === "open-bank-site") window.open(state.bank.url, "_blank");
+    if (el.dataset.act === "export-json") {
+      const data = JSON.stringify(getGraph(state.bank.id), null, 2);
+      navigator.clipboard.writeText(data);
+      toast("Whiteboard JSON copied to clipboard");
+    }
+  }));
+}
+
+function buildHook(b, tax, evidence) {
+  return `Hi {Name}, ${evidence ? "saw '" + evidence + "' — " : ""}struck me as exactly the ${tax.label.toLowerCase()} pattern I solve. ${tax.angle.split(".")[0]}. Worth a 15-min look at ${b.name}?`;
+}
+
+//////////////////////////////////////////////////////////////////
+// Filter / search / shuffle
+//////////////////////////////////////////////////////////////////
+$("#filter-bar").addEventListener("click", e => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  $$(".chip").forEach(c => c.classList.toggle("active", c === chip));
+  state.filter = chip.dataset.filter; renderGrid();
+});
+$("#search").addEventListener("input", e => { state.search = e.target.value; if (state.view === "grid") renderGrid(); });
+$("#btn-shuffle").addEventListener("click", () => {
+  for (const b of MOCK_BANKS) {
+    b.bottlenecks = b.bottlenecks.map(bn => { const [id] = bn.split(":"); const sev = ["high","med","low"][Math.floor(Math.random()*3)]; return `${id}:${sev}`; });
+    b.fitScore = Math.round((3.5 + Math.random() * 1.4) * 10) / 10;
+  }
+  if (state.view === "grid") renderGrid();
+  else { delete state.graphs[state.bank.id]; saveGraph(); drawCanvas(); fitToContent(); }
+  toast("Shuffled mock data");
 });
 
 renderGrid();
