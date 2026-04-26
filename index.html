@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>pitch-ops · interactive playground</title>
+<style>
+  :root {
+    --bg: #07090d;
+    --bg-2: #0c1016;
+    --panel: #11161e;
+    --panel-2: #1a212c;
+    --line: #232b38;
+    --line-2: #2f3a4b;
+    --text: #e7eaee;
+    --muted: #8b95a5;
+    --muted-2: #5d6878;
+    --accent: #5eead4;
+    --accent-glow: rgba(94, 234, 212, .25);
+    --accent-2: #7dd3fc;
+    --warn: #fbbf24;
+    --hot: #fb7185;
+    --pkg1: #7dd3fc;
+    --pkg2: #c4b5fd;
+    --pkg3: #fdba74;
+    --sev-high: #fb7185;
+    --sev-med: #fbbf24;
+    --sev-low: #94a3b8;
+    --shadow: 0 10px 40px -10px rgba(0,0,0,.6);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro", system-ui, sans-serif; font-size: 14px; line-height: 1.5; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; border: none; background: transparent; }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  input, textarea { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; outline: none; transition: border-color .15s; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--line-2); }
+
+  /* Top bar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px;
+    background: rgba(11,16,22,.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 24px; gap: 18px; z-index: 100;
+  }
+  .brand { font-weight: 700; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .breadcrumb { color: var(--muted); display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .breadcrumb .sep { color: var(--muted-2); }
+  .breadcrumb .crumb { cursor: pointer; padding: 4px 10px; border-radius: 6px; transition: all .15s; }
+  .breadcrumb .crumb:hover { background: var(--panel-2); color: var(--text); }
+  .breadcrumb .crumb.active { color: var(--text); }
+  .topbar-spacer { flex: 1; }
+  .topbar-search { width: 280px; }
+  .topbar-search input { padding: 8px 12px; font-size: 13px; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .btn { padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); transition: all .15s; font-size: 13px; }
+  .btn:hover { background: var(--panel-2); border-color: var(--line-2); }
+  .btn.primary { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { background: #4dd0bf; }
+
+  /* Stage */
+  .stage { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  .view { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s; overflow-y: auto; }
+  .view.active { opacity: 1; pointer-events: auto; }
+
+  /* Grid view */
+  .grid-view { padding: 36px 40px 80px; }
+  .grid-header { display: flex; align-items: end; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 16px; }
+  .grid-header h1 { font-size: 28px; letter-spacing: -.5px; }
+  .grid-header .lead { color: var(--muted); margin-top: 4px; font-size: 14px; }
+  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+  .chip { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; cursor: pointer; transition: all .15s; color: var(--muted); }
+  .chip:hover { border-color: var(--line-2); color: var(--text); }
+  .chip.active { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
+  .stats-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 130px;
+  }
+  .stat-card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+  .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; line-height: 1; }
+  .stat-card .value.accent { color: var(--accent); }
+
+  .bank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+  .bank-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; cursor: pointer;
+    transition: all .2s; position: relative; overflow: hidden;
+  }
+  .bank-card::before {
+    content: ""; position: absolute; inset: 0; background: radial-gradient(circle at top right, var(--accent-glow), transparent 60%); opacity: 0; transition: opacity .2s;
+  }
+  .bank-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .bank-card:hover::before { opacity: 1; }
+  .bank-card-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+  .bank-card-name { font-size: 18px; font-weight: 700; letter-spacing: -.2px; }
+  .bank-card-meta { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .bank-card-score { background: var(--panel-2); border: 1px solid var(--line-2); padding: 4px 10px; border-radius: 6px; font-weight: 700; color: var(--accent); font-size: 14px; }
+  .bank-card-priority { background: var(--hot); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .5px; }
+  .bank-card-bottlenecks { display: flex; gap: 4px; margin-top: 16px; }
+  .bn-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); position: relative; overflow: hidden; }
+  .bn-bar.high { background: var(--sev-high); }
+  .bn-bar.med { background: var(--sev-med); }
+  .bn-bar.low { background: var(--sev-low); }
+  .bank-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }
+  .bn-tag { font-size: 10px; background: var(--panel-2); border: 1px solid var(--line); padding: 3px 7px; border-radius: 4px; color: var(--muted); }
+  .bn-tag.p1 { color: var(--pkg1); border-color: rgba(125,211,252,.3); }
+  .bn-tag.p2 { color: var(--pkg2); border-color: rgba(196,181,253,.3); }
+  .bn-tag.p3 { color: var(--pkg3); border-color: rgba(253,186,116,.3); }
+  .bank-card-cta { color: var(--accent); font-size: 12px; margin-top: 16px; display: flex; align-items: center; gap: 4px; opacity: .7; }
+  .bank-card:hover .bank-card-cta { opacity: 1; }
+
+  /* Explorer view */
+  .explorer { display: grid; grid-template-columns: 1fr 380px; height: 100%; }
+  .explorer.no-panel { grid-template-columns: 1fr; }
+  .canvas-wrap { position: relative; overflow: hidden; }
+  .canvas-header {
+    padding: 20px 28px 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .canvas-title h2 { font-size: 22px; letter-spacing: -.3px; }
+  .canvas-title .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .canvas-tools { display: flex; gap: 8px; }
+  svg.bubbles { width: 100%; height: calc(100% - 70px); display: block; cursor: grab; touch-action: none; }
+  svg.bubbles:active { cursor: grabbing; }
+  svg.bubbles .bubble { cursor: pointer; transition: filter .2s, transform .3s; transform-origin: center; transform-box: fill-box; }
+  svg.bubbles .bubble:hover { filter: brightness(1.2); }
+  svg.bubbles .bubble.active { filter: drop-shadow(0 0 16px var(--accent)); }
+  svg.bubbles .bubble.dimmed { opacity: .25; }
+  svg.bubbles text { pointer-events: none; user-select: none; font-family: inherit; }
+  svg.bubbles .link { stroke: var(--line-2); stroke-width: 1.5; opacity: .5; transition: opacity .3s; }
+  svg.bubbles .link.active { stroke: var(--accent); stroke-width: 2; opacity: .8; }
+
+  /* Side panel */
+  .side {
+    background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .side-header { padding: 22px 24px 14px; border-bottom: 1px solid var(--line); }
+  .side-header .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+  .side-header h3 { font-size: 18px; margin-top: 4px; line-height: 1.3; }
+  .side-tag-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pill {
+    font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  }
+  .pill.sev-high { background: var(--sev-high); color: #fff; }
+  .pill.sev-med, .pill.sev-medium { background: var(--sev-med); color: #422; }
+  .pill.sev-low { background: var(--sev-low); color: #fff; }
+  .pill.pkg-1 { background: var(--pkg1); color: #032; }
+  .pill.pkg-2 { background: var(--pkg2); color: #221; }
+  .pill.pkg-3 { background: var(--pkg3); color: #311; }
+  .side-body { flex: 1; padding: 18px 24px 32px; }
+  .side-section { margin-bottom: 22px; }
+  .side-section h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+  .evidence-block {
+    background: var(--bg-2); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 4px; font-style: italic; color: var(--muted); font-size: 13px;
+  }
+  .solution-block {
+    background: linear-gradient(135deg, rgba(94,234,212,.08) 0%, transparent 100%);
+    border: 1px solid rgba(94,234,212,.2); border-radius: 8px; padding: 14px; font-size: 13px;
+  }
+  .solution-block strong { color: var(--accent); display: block; margin-bottom: 4px; }
+  .impact-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .impact-stat { background: var(--panel-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 6px; }
+  .impact-stat .l { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+  .impact-stat .v { font-size: 16px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+  .brainstorm-tools { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .brainstorm-tools .btn { font-size: 12px; padding: 5px 10px; }
+  .ideas-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .idea {
+    background: var(--panel-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 6px; display: flex; align-items: start; gap: 8px;
+  }
+  .idea input[type=checkbox] { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+  .idea .text { flex: 1; font-size: 13px; }
+  .idea.done .text { color: var(--muted); text-decoration: line-through; }
+  .idea .x { color: var(--muted); cursor: pointer; padding: 0 6px; transition: color .15s; }
+  .idea .x:hover { color: var(--hot); }
+
+  /* Overview side (when no bubble selected) */
+  .overview-panel { padding: 22px 24px; }
+  .overview-panel h3 { font-size: 16px; margin-bottom: 12px; }
+  .key-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .key-stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .key-stat .l { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+  .key-stat .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .heatmap { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
+  .heatmap-row { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: center; font-size: 12px; }
+  .heatmap-row .l { color: var(--muted); }
+  .heatmap-bar { background: var(--line); border-radius: 3px; height: 8px; overflow: hidden; position: relative; }
+  .heatmap-bar > span { display: block; height: 100%; border-radius: 3px; transition: width .4s; }
+
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 28px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Brainstorm canvas (bottom drawer) */
+  .canvas-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line);
+    transform: translateY(100%); transition: transform .3s; z-index: 5;
+  }
+  .canvas-bottom.open { transform: translateY(0); }
+  .canvas-bottom-handle {
+    padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--line);
+  }
+  .canvas-bottom-handle h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .sticky-board {
+    padding: 16px 24px; min-height: 200px; max-height: 50vh; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+  }
+  .sticky {
+    background: linear-gradient(135deg, #fef08a 0%, #fde047 100%); color: #422;
+    border-radius: 6px; padding: 12px; min-height: 100px; box-shadow: var(--shadow); position: relative;
+    transform: rotate(var(--r, 0deg));
+  }
+  .sticky textarea { background: transparent; border: none; padding: 0; font-size: 13px; color: #422; min-height: 80px; }
+  .sticky textarea::placeholder { color: rgba(80,40,0,.4); }
+  .sticky.add { background: var(--panel-2); color: var(--muted); border: 2px dashed var(--line-2); cursor: pointer; display: flex; align-items: center; justify-content: center; transform: none; }
+  .sticky.add:hover { border-color: var(--accent); color: var(--accent); }
+  .sticky .x { position: absolute; top: 4px; right: 6px; cursor: pointer; opacity: .4; font-size: 16px; }
+  .sticky .x:hover { opacity: 1; }
+  .sticky.color-1 { background: linear-gradient(135deg, #bef264 0%, #84cc16 100%); }
+  .sticky.color-2 { background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 100%); color: #112; }
+  .sticky.color-3 { background: linear-gradient(135deg, #fda4af 0%, #fb7185 100%); color: #421; }
+  .sticky.color-4 { background: linear-gradient(135deg, #d8b4fe 0%, #c084fc 100%); color: #221; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 80px); opacity: 0;
+    background: var(--panel-2); border: 1px solid var(--accent); padding: 10px 18px; border-radius: 8px;
+    box-shadow: var(--shadow); transition: all .3s; z-index: 200; font-size: 13px;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  /* Empty side */
+  .side-empty { padding: 40px 24px; color: var(--muted); text-align: center; font-size: 13px; }
+  .side-empty .icon { font-size: 32px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> pitch-ops</div>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-search">
+    <input id="search" placeholder="Search banks…" />
+  </div>
+  <div class="topbar-actions">
+    <button class="btn" id="btn-board">📌 Brainstorm board</button>
+    <button class="btn primary" id="btn-shuffle">🎲 Shuffle data</button>
+  </div>
+</div>
+
+<div class="stage">
+
+  <!-- Grid view -->
+  <div class="view active" id="view-grid">
+    <div class="grid-view">
+      <div class="grid-header">
+        <div>
+          <h1>Bank prospects · interactive playground</h1>
+          <div class="lead">Click any bank to dive into its bottlenecks and brainstorm solutions live.</div>
+        </div>
+      </div>
+
+      <div class="stats-row" id="stats-row"></div>
+
+      <div class="filter-bar" id="filter-bar">
+        <span class="chip active" data-filter="all">All</span>
+        <span class="chip" data-filter="priority">🔥 Priority</span>
+        <span class="chip" data-filter="AT">Austria</span>
+        <span class="chip" data-filter="DE">Germany</span>
+        <span class="chip" data-filter="CH">Switzerland</span>
+        <span class="chip" data-filter="LI">Liechtenstein</span>
+        <span class="chip" data-filter="EU">Other EU</span>
+      </div>
+
+      <div class="bank-grid" id="bank-grid"></div>
+    </div>
+  </div>
+
+  <!-- Bank explorer -->
+  <div class="view" id="view-explorer">
+    <div class="explorer" id="explorer">
+      <div class="canvas-wrap">
+        <div class="canvas-header">
+          <div class="canvas-title">
+            <h2 id="exp-name">Bank</h2>
+            <div class="sub" id="exp-sub"></div>
+          </div>
+          <div class="canvas-tools">
+            <button class="btn" id="btn-zoom-in">+</button>
+            <button class="btn" id="btn-zoom-out">−</button>
+            <button class="btn" id="btn-reset-view">Reset</button>
+          </div>
+        </div>
+        <svg class="bubbles" id="bubbles" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-high)"></span> High severity</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-med)"></span> Medium</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--sev-low)"></span> Low</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg1)"></span> Package 1 — CS Multi-Agent</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg2)"></span> Package 2 — KYC Triage</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--pkg3)"></span> Package 3 — Internal RAG</div>
+          <div class="legend-item" style="margin-left: auto; opacity: .8">🖱️ scroll to zoom · drag to pan · click bubble to focus · esc to back out</div>
+        </div>
+
+        <!-- Bottom drawer -->
+        <div class="canvas-bottom" id="canvas-bottom">
+          <div class="canvas-bottom-handle" id="canvas-bottom-handle">
+            <h4>📌 Brainstorm board</h4>
+            <div class="muted" style="color: var(--muted); font-size: 12px"><span id="sticky-count">0</span> notes</div>
+          </div>
+          <div class="sticky-board" id="sticky-board"></div>
+        </div>
+      </div>
+
+      <aside class="side" id="side"></aside>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+//////////////////////////////////////////////////////////////////
+// MOCK DATA — replace with real pitch-ops data later via build.mjs
+//////////////////////////////////////////////////////////////////
+
+const TAXONOMY = {
+  cs_volume:           { label: "High L1 customer service volume", category: "customer-service", package: 1, defaultSev: "high", angle: "Replace 70-80% of L1 calls/chats with multi-agent system that keeps context across WhatsApp / voice / web / email." },
+  cs_outdated_chatbot: { label: "Existing chatbot is visibly bad", category: "customer-service", package: 1, defaultSev: "high", angle: "Swap the rule-based bot for a Claude-powered agent — pulls account context, multi-turn, real escalation." },
+  cs_multilingual_gap: { label: "Multilingual gap", category: "customer-service", package: 1, defaultSev: "med", angle: "Day-one multilingual coverage on every channel — same agent, same memory, no extra hiring." },
+  cs_after_hours:      { label: "No after-hours coverage", category: "customer-service", package: 1, defaultSev: "med", angle: "24/7/365 coverage. Human escalation only for the 1-2% that needs it." },
+  kyc_slow_onboarding: { label: "Slow account onboarding", category: "kyc", package: 2, defaultSev: "high", angle: "Doc-extraction + risk-screening agents triage onboarding 5× faster, full audit trail." },
+  kyc_aml_pressure:    { label: "AML / KYC regulatory pressure", category: "kyc", package: 2, defaultSev: "high", angle: "Sanctions/PEP/adverse-media screening with traceable verdicts, every decision linked to source." },
+  kyc_doc_review:      { label: "Document review backlog", category: "kyc", package: 2, defaultSev: "med", angle: "Extraction agent with confidence scores. Junior analysts only see uncertain cases." },
+  internal_policy:     { label: "Policy / SOP doc sprawl", category: "internal", package: 3, defaultSev: "med", angle: "RAG over your policies with citation. Junior staff 2-3× more productive on knowledge work." },
+  internal_ops_toil:   { label: "Repetitive ops toil (recs, reports)", category: "internal", package: 3, defaultSev: "med", angle: "Agentic n8n automations for recs, exception queues, regulatory reports. Same team, 2-3× volume." },
+  internal_training:   { label: "High training burden", category: "internal", package: 3, defaultSev: "low", angle: "Internal Slack/Teams agent grounded in your knowledge base — natural-language Q&A with citations." },
+  retention_churn:     { label: "Retention / churn risk", category: "revenue", package: 1, defaultSev: "med", angle: "Hyper-personalised retention agent — detects intent-to-leave, triggers tailored save offer in-channel." },
+};
+
+const CATEGORIES = {
+  "customer-service": { label: "Customer Service", color: "#7dd3fc", icon: "💬" },
+  "kyc":              { label: "KYC & Compliance", color: "#c4b5fd", icon: "🛡️" },
+  "internal":         { label: "Internal Ops",     color: "#fdba74", icon: "⚙️" },
+  "revenue":          { label: "Revenue & Retention", color: "#fb7185", icon: "📈" },
+};
+
+// Realistic-looking mock evidence
+const MOCK_EVIDENCE = {
+  cs_volume:           ["Careers page lists 7 open Customer Service Officer roles (Q2 2026)", "Glassdoor: 'phones never stop ringing, queue is mountainous'", "CEO interview in Banking Hub: cost-to-serve is the single biggest 2026 priority"],
+  cs_outdated_chatbot: ["Tested chatbot at /help — falls back to 'I don't understand' on 'where's my IBAN?'", "App store review (1★): 'the bot is useless, just sends you to the contact form'", "Bot can't pull any account context, can only show static FAQ links"],
+  cs_multilingual_gap: ["Site available only in DE; customer base spans AT/HU/SI/HR/SK", "Trustpilot review: 'No English support, had to use Google Translate to understand the ATM error'", "Hotline answers in German only, no English option"],
+  cs_after_hours:      ["Hotline hours posted: Mo-Fr 8-18 only, no weekend coverage", "Reddit thread: 'urgent fraud alert came in on Saturday, no one to call'", "Branch network is the only after-hours fallback"],
+  kyc_slow_onboarding: ["Onboarding marketing claims 'open in 5-7 working days' — N26 does it in 8 minutes", "Trustpilot: 'took three weeks to open my SME account'", "Drop-off complaints on /open-account — 4 reviews mention abandoning the flow"],
+  kyc_aml_pressure:    ["FMA fined the bank €2.1M in March 2026 for AML lapses", "Annual report flags 'enhanced compliance investment programme'", "8 open KYC Analyst roles — usually a sign of catching up"],
+  kyc_doc_review:      ["Glassdoor: 'mountain of EDD documents to review every Monday'", "Job posting explicitly says 'help us reduce the document review backlog'", "LinkedIn post from compliance team: 'we hired 12 analysts this quarter'"],
+  internal_policy:     ["Glassdoor: 'can never find the right SOP, three different intranet systems'", "Recent merger doubled internal documentation overnight", "5 product lines × 6 country entities = doc sprawl"],
+  internal_ops_toil:   ["3 of 18 open jobs are 'Reconciliation Analyst' or 'Operations Specialist'", "Annual report mentions 'efficiency programme' targeting 15% cost-income improvement", "Glassdoor: 'still copy-pasting between three core systems'"],
+  internal_training:   ["Branch network growing — 4 new branches in 2026 plan", "Glassdoor: 'training was incomplete, lots of trial-and-error'", "8 open Junior Customer Advisor roles with 6-week onboarding"],
+  retention_churn:     ["App reviews trending down — 4 of last 10 mention switching banks", "Public NPS commentary in CEO press release dropped from 42 to 31", "Recent product unbundling angered loyal customers (LinkedIn complaints)"],
+};
+
+// Solution sub-bullets (sub-categories within a problem)
+const SOLUTION_BULLETS = {
+  cs_volume:           ["Orchestrator + 4 specialist agents", "Memory layer across channels", "Live human escalation with case file"],
+  cs_outdated_chatbot: ["Replace rule-based bot in 2 weeks", "Plug into core banking via REST", "Multi-turn dialogue with citations"],
+  cs_multilingual_gap: ["Day-one DE/EN/SI/HR/HU support", "Same agent, same memory across languages", "Auto-detect customer language"],
+  cs_after_hours:      ["24/7 across all channels", "Smart escalation only for high-risk cases", "Sleep-mode for low-traffic windows"],
+  kyc_slow_onboarding: ["Doc-extraction agent (passport, utility, register)", "Sanctions/PEP screening agent", "Compliance-officer escalation file"],
+  kyc_aml_pressure:    ["Adverse-media screening with citations", "Audit-ready verdict trails", "Continuous re-screening on existing customers"],
+  kyc_doc_review:      ["Confidence-scored extraction", "Auto-clear obvious cases", "Junior analyst sees only uncertain cases"],
+  internal_policy:     ["RAG over policy + product + training docs", "Citation back to source paragraph", "Slack/Teams interface"],
+  internal_ops_toil:   ["Agentic n8n flows for recs", "Exception queue triage", "Regulatory report generation"],
+  internal_training:   ["Internal agent for new joiners", "Role-aware permissions", "Q&A grounded in your KB"],
+  retention_churn:     ["Intent-to-leave detection (usage drop, sentiment)", "Tailored save-offer agent", "Channel-of-choice delivery (WhatsApp/email)"],
+};
+
+const PROOF_POINTS = {
+  1: { name: "KioskAI", desc: "Multi-agent troubleshooting system in production at Wave Tec.", url: "sameeshaukat.netlify.app" },
+  2: { name: "Wavetech POS", desc: "Agent-driven incident triage from unstructured device logs.", url: "sameeshaukat.netlify.app" },
+  3: { name: "Nineteen58 Platform", desc: "Enterprise multi-channel agent platform deployed in insurance & telco.", url: "nineteen58.dev" },
+};
+
+const IMPACTS = {
+  1: ["70-80% L1 cost reduction", "<2s response time", "Multi-channel context retention"],
+  2: ["5× faster onboarding", "100% audit trail", "30% drop-off reduction"],
+  3: ["2-3× knowledge-work productivity", "60% fewer 'how do I…' tickets", "Onboarding time halved"],
+};
+
+// 8 banks of mock data (using real names from the pipeline so the demo feels grounded)
+const MOCK_BANKS = [
+  { id: "bks", name: "BKS Bank", country: "AT", subSector: "Regional · multi-country retail", fteRange: "1.1k FTE", priority: true, fitScore: 4.4, hq: "Klagenfurt, AT", url: "https://www.bks.at",
+    bottlenecks: ["cs_outdated_chatbot:high", "cs_after_hours:high", "cs_multilingual_gap:med", "internal_ops_toil:med"] },
+  { id: "oberbank", name: "Oberbank", country: "AT", subSector: "Regional · 5-country footprint", fteRange: "2.2k FTE", priority: true, fitScore: 4.2, hq: "Linz, AT", url: "https://www.oberbank.at",
+    bottlenecks: ["cs_volume:high", "cs_multilingual_gap:high", "kyc_doc_review:med", "internal_policy:med", "internal_training:low"] },
+  { id: "vp-bank", name: "VP Bank", country: "LI", subSector: "Private bank · wealth management", fteRange: "1.1k FTE", priority: true, fitScore: 4.0, hq: "Vaduz, LI", url: "https://www.vpbank.com",
+    bottlenecks: ["internal_policy:high", "kyc_aml_pressure:high", "internal_ops_toil:med", "retention_churn:low"] },
+  { id: "hypo-noe", name: "Hypo NOE", country: "AT", subSector: "Regional public bank", fteRange: "700 FTE", priority: false, fitScore: 4.0, hq: "St. Pölten, AT", url: "https://www.hyponoe.at",
+    bottlenecks: ["cs_volume:med", "kyc_slow_onboarding:high", "internal_ops_toil:high", "internal_training:med"] },
+  { id: "hypo-tirol", name: "Hypo Tirol", country: "AT", subSector: "Regional · SME focus", fteRange: "600 FTE", priority: false, fitScore: 4.0, hq: "Innsbruck, AT", url: "https://www.hypotirol.com",
+    bottlenecks: ["cs_outdated_chatbot:med", "kyc_doc_review:high", "internal_policy:med"] },
+  { id: "haspa", name: "Hamburger Sparkasse", country: "DE", subSector: "Sparkasse · retail", fteRange: "5k FTE", priority: false, fitScore: 3.9, hq: "Hamburg, DE", url: "https://www.haspa.de",
+    bottlenecks: ["cs_volume:high", "retention_churn:high", "internal_ops_toil:med", "cs_multilingual_gap:med"] },
+  { id: "lunar", name: "Lunar", country: "DK", subSector: "Challenger / neobank", fteRange: "300 FTE", priority: false, fitScore: 3.7, hq: "Aarhus, DK", url: "https://www.lunar.app",
+    bottlenecks: ["kyc_slow_onboarding:med", "kyc_aml_pressure:med", "retention_churn:med"] },
+  { id: "knab", name: "Knab", country: "NL", subSector: "Digital SME bank", fteRange: "350 FTE", priority: false, fitScore: 3.6, hq: "Amsterdam, NL", url: "https://www.knab.nl",
+    bottlenecks: ["cs_after_hours:med", "internal_ops_toil:high", "kyc_doc_review:low"] },
+];
+
+//////////////////////////////////////////////////////////////////
+// STATE
+//////////////////////////////////////////////////////////////////
+let state = {
+  view: "grid",         // grid | explorer
+  bank: null,           // selected bank
+  category: null,       // selected category in explorer
+  bottleneck: null,     // selected bottleneck (sub-bubble)
+  filter: "all",
+  search: "",
+  // viewBox for SVG pan/zoom
+  vb: { x: 0, y: 0, w: 1200, h: 800 },
+};
+
+// Persisted brainstorm: per bank → list of notes
+const STORAGE_KEY = "pitch-ops-brainstorm-v1";
+function loadNotes() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } }
+function saveNotes(n) { localStorage.setItem(STORAGE_KEY, JSON.stringify(n)); }
+let notes = loadNotes();
+function bankNotes(bankId) { if (!notes[bankId]) notes[bankId] = { stickies: [], ideas: {} }; return notes[bankId]; }
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const escape = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 1800); };
+
+//////////////////////////////////////////////////////////////////
+// RENDER: Grid view
+//////////////////////////////////////////////////////////////////
+function renderGrid() {
+  const banks = MOCK_BANKS.filter(b => {
+    if (state.filter === "priority") return b.priority;
+    if (["AT","DE","CH","LI"].includes(state.filter)) return b.country === state.filter;
+    if (state.filter === "EU") return !["AT","DE","CH","LI"].includes(b.country);
+    return true;
+  }).filter(b => {
+    if (!state.search) return true;
+    const q = state.search.toLowerCase();
+    return [b.name, b.country, b.subSector, b.hq].join(" ").toLowerCase().includes(q);
+  });
+
+  banks.sort((a,b) => b.fitScore - a.fitScore);
+
+  // stats
+  const totalBn = MOCK_BANKS.reduce((sum, b) => sum + b.bottlenecks.length, 0);
+  const highBn = MOCK_BANKS.reduce((sum, b) => sum + b.bottlenecks.filter(x => x.endsWith(":high")).length, 0);
+  $("#stats-row").innerHTML = `
+    <div class="stat-card"><div class="label">Banks in pipeline</div><div class="value">${MOCK_BANKS.length}</div></div>
+    <div class="stat-card"><div class="label">🔥 Priority</div><div class="value accent">${MOCK_BANKS.filter(b=>b.priority).length}</div></div>
+    <div class="stat-card"><div class="label">Bottlenecks captured</div><div class="value">${totalBn}</div></div>
+    <div class="stat-card"><div class="label">High severity</div><div class="value accent">${highBn}</div></div>
+    <div class="stat-card"><div class="label">Avg fit score</div><div class="value">${(MOCK_BANKS.reduce((s,b)=>s+b.fitScore,0)/MOCK_BANKS.length).toFixed(1)}</div></div>
+  `;
+
+  $("#bank-grid").innerHTML = banks.map(b => `
+    <div class="bank-card" data-bank-id="${b.id}">
+      <div class="bank-card-head">
+        <div>
+          <div class="bank-card-name">${escape(b.name)}</div>
+          <div class="bank-card-meta">
+            <span>${escape(b.country)}</span>
+            <span>·</span>
+            <span>${escape(b.subSector)}</span>
+            <span>·</span>
+            <span>${escape(b.fteRange)}</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
+          <div class="bank-card-score">${b.fitScore.toFixed(1)}</div>
+          ${b.priority ? `<span class="bank-card-priority">🔥 PRIORITY</span>` : ''}
+        </div>
+      </div>
+      <div class="bank-card-bottlenecks">
+        ${b.bottlenecks.map(bn => {
+          const sev = bn.split(":")[1];
+          return `<div class="bn-bar ${sev === "high" ? "high" : sev === "med" ? "med" : "low"}" title="${escape(bn)}"></div>`;
+        }).join("")}
+      </div>
+      <div class="bank-card-tags">
+        ${b.bottlenecks.slice(0, 4).map(bn => {
+          const id = bn.split(":")[0];
+          const tax = TAXONOMY[id];
+          return `<span class="bn-tag p${tax?.package || 1}">${escape(tax?.label || id)}</span>`;
+        }).join("")}
+        ${b.bottlenecks.length > 4 ? `<span class="bn-tag">+${b.bottlenecks.length - 4} more</span>` : ''}
+      </div>
+      <div class="bank-card-cta">Explore bottlenecks → bubble map</div>
+    </div>
+  `).join("") || `<div class="side-empty"><div class="icon">🔍</div>No banks match those filters.</div>`;
+
+  $$("#bank-grid .bank-card").forEach(el => {
+    el.addEventListener("click", () => openBank(el.dataset.bankId));
+  });
+
+  $("#breadcrumb").innerHTML = `<span class="crumb active">All banks</span>`;
+}
+
+//////////////////////////////////////////////////////////////////
+// RENDER: Explorer (radial bubbles)
+//////////////////////////////////////////////////////////////////
+function openBank(id) {
+  state.bank = MOCK_BANKS.find(b => b.id === id);
+  state.category = null;
+  state.bottleneck = null;
+  state.view = "explorer";
+  switchView();
+  renderExplorer();
+}
+
+function switchView() {
+  $$(".view").forEach(v => v.classList.remove("active"));
+  $("#view-" + state.view).classList.add("active");
+  $("#breadcrumb").innerHTML = state.view === "grid"
+    ? `<span class="crumb active">All banks</span>`
+    : `<span class="crumb" data-action="go-grid">All banks</span><span class="sep">›</span><span class="crumb active">${escape(state.bank.name)}</span>`;
+  $$("#breadcrumb [data-action]").forEach(el => el.addEventListener("click", () => {
+    state.view = "grid"; state.bank = null; switchView(); renderGrid();
+  }));
+}
+
+function renderExplorer() {
+  const b = state.bank;
+  $("#exp-name").textContent = b.name;
+  $("#exp-sub").textContent = `${b.hq} · ${b.subSector} · ${b.fteRange} · fit ${b.fitScore.toFixed(1)}/5`;
+
+  drawBubbles();
+  renderSidePanel();
+  renderStickyBoard();
+}
+
+// Build bubble layout: center=bank, ring1=categories, ring2=bottlenecks-per-category
+function drawBubbles() {
+  const svg = $("#bubbles");
+  svg.innerHTML = "";
+  const b = state.bank;
+
+  const W = 1200, H = 800;
+  const cx = W / 2, cy = H / 2;
+
+  const bottlenecksByCat = {};
+  for (const cat of Object.keys(CATEGORIES)) bottlenecksByCat[cat] = [];
+  for (const bn of b.bottlenecks) {
+    const [id, sev] = bn.split(":");
+    const tax = TAXONOMY[id];
+    if (!tax) continue;
+    bottlenecksByCat[tax.category].push({ id, sev, tax });
+  }
+
+  // Lay out categories in a ring
+  const cats = Object.entries(CATEGORIES);
+  const r1 = 220;
+  cats.forEach(([catId, catDef], i) => {
+    const angle = (i / cats.length) * Math.PI * 2 - Math.PI / 2;
+    const cxC = cx + Math.cos(angle) * r1;
+    const cyC = cy + Math.sin(angle) * r1;
+    const items = bottlenecksByCat[catId];
+    if (items.length === 0) return; // skip empty categories
+
+    // Draw line center→category
+    const line = svgEl("line", { x1: cx, y1: cy, x2: cxC, y2: cyC, class: "link" + (state.category === catId ? " active" : "") });
+    svg.appendChild(line);
+
+    // Category bubble
+    const catRadius = 50 + items.length * 5;
+    const isActive = state.category === catId;
+    const isDimmed = state.category && state.category !== catId;
+    const catG = svgEl("g", { class: "bubble" + (isActive ? " active" : "") + (isDimmed ? " dimmed" : ""), "data-cat": catId });
+    catG.appendChild(svgEl("circle", { cx: cxC, cy: cyC, r: catRadius, fill: catDef.color, "fill-opacity": ".18", stroke: catDef.color, "stroke-width": 2 }));
+    const catText = svgEl("text", { x: cxC, y: cyC - 4, "text-anchor": "middle", fill: "#fff", "font-weight": "700", "font-size": "16" });
+    catText.textContent = catDef.icon + "  " + catDef.label;
+    catG.appendChild(catText);
+    const catCount = svgEl("text", { x: cxC, y: cyC + 14, "text-anchor": "middle", fill: catDef.color, "font-size": "11", "font-weight": "600" });
+    catCount.textContent = `${items.length} bottleneck${items.length>1?"s":""}`;
+    catG.appendChild(catCount);
+    catG.addEventListener("click", () => { state.category = state.category === catId ? null : catId; state.bottleneck = null; renderExplorer(); });
+    svg.appendChild(catG);
+
+    // If this category is active, draw sub-bubbles
+    if (isActive) {
+      const subR = 160;
+      items.forEach((it, j) => {
+        const subAngle = angle + (j - (items.length - 1) / 2) * 0.35;
+        const cxS = cxC + Math.cos(subAngle) * subR;
+        const cyS = cyC + Math.sin(subAngle) * subR;
+        const sevColor = it.sev === "high" ? "#fb7185" : it.sev === "med" ? "#fbbf24" : "#94a3b8";
+        const radius = 38;
+
+        const linkSub = svgEl("line", { x1: cxC, y1: cyC, x2: cxS, y2: cyS, class: "link" + (state.bottleneck === it.id ? " active" : "") });
+        svg.appendChild(linkSub);
+
+        const isSelected = state.bottleneck === it.id;
+        const subG = svgEl("g", { class: "bubble" + (isSelected ? " active" : ""), "data-bn": it.id });
+        subG.appendChild(svgEl("circle", { cx: cxS, cy: cyS, r: radius, fill: sevColor, "fill-opacity": ".25", stroke: sevColor, "stroke-width": 2 }));
+        // pkg pill
+        const pkgColor = it.tax.package === 1 ? "#7dd3fc" : it.tax.package === 2 ? "#c4b5fd" : "#fdba74";
+        subG.appendChild(svgEl("circle", { cx: cxS + 26, cy: cyS - 26, r: 11, fill: pkgColor }));
+        const pkgT = svgEl("text", { x: cxS + 26, y: cyS - 22, "text-anchor": "middle", fill: "#000", "font-size": "11", "font-weight": "700" });
+        pkgT.textContent = `P${it.tax.package}`;
+        subG.appendChild(pkgT);
+
+        // Wrap label to up to 2 lines
+        const label = it.tax.label;
+        const words = label.split(" ");
+        const mid = Math.ceil(words.length / 2);
+        const line1 = words.slice(0, mid).join(" ");
+        const line2 = words.slice(mid).join(" ");
+        const t1 = svgEl("text", { x: cxS, y: cyS - 1, "text-anchor": "middle", fill: "#fff", "font-size": "11", "font-weight": "600" });
+        t1.textContent = line1;
+        subG.appendChild(t1);
+        if (line2) {
+          const t2 = svgEl("text", { x: cxS, y: cyS + 12, "text-anchor": "middle", fill: "#fff", "font-size": "11", "font-weight": "600" });
+          t2.textContent = line2;
+          subG.appendChild(t2);
+        }
+
+        subG.addEventListener("click", (e) => { e.stopPropagation(); state.bottleneck = it.id; renderExplorer(); });
+        svg.appendChild(subG);
+      });
+    }
+  });
+
+  // Center bank bubble
+  const centerG = svgEl("g", { class: "bubble" + (state.category ? " dimmed" : "") });
+  centerG.appendChild(svgEl("circle", { cx, cy, r: 75, fill: "#0c1016", stroke: "#5eead4", "stroke-width": 3 }));
+  const tName = svgEl("text", { x: cx, y: cy - 5, "text-anchor": "middle", fill: "#fff", "font-weight": "800", "font-size": "20" });
+  tName.textContent = b.name;
+  centerG.appendChild(tName);
+  const tFit = svgEl("text", { x: cx, y: cy + 16, "text-anchor": "middle", fill: "#5eead4", "font-size": "13", "font-weight": "600" });
+  tFit.textContent = `fit ${b.fitScore.toFixed(1)} · ${b.bottlenecks.length} bottlenecks`;
+  centerG.appendChild(tFit);
+  centerG.addEventListener("click", () => { state.category = null; state.bottleneck = null; renderExplorer(); });
+  svg.appendChild(centerG);
+}
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  return el;
+}
+
+//////////////////////////////////////////////////////////////////
+// SIDE PANEL
+//////////////////////////////////////////////////////////////////
+function renderSidePanel() {
+  const aside = $("#side");
+  if (!state.bottleneck) {
+    aside.innerHTML = renderOverviewSide();
+    bindOverviewSide();
+    return;
+  }
+  const b = state.bank;
+  const bn = b.bottlenecks.find(x => x.startsWith(state.bottleneck + ":"));
+  const sev = bn.split(":")[1];
+  const tax = TAXONOMY[state.bottleneck];
+  const evidence = MOCK_EVIDENCE[state.bottleneck] || [];
+  const bullets = SOLUTION_BULLETS[state.bottleneck] || [];
+  const proof = PROOF_POINTS[tax.package];
+  const impacts = IMPACTS[tax.package];
+  const bnNotes = bankNotes(b.id);
+  const ideas = bnNotes.ideas[state.bottleneck] || [];
+
+  aside.innerHTML = `
+    <div class="side-header">
+      <div class="label">${CATEGORIES[tax.category].icon} ${CATEGORIES[tax.category].label}</div>
+      <h3>${escape(tax.label)}</h3>
+      <div class="side-tag-row">
+        <span class="pill sev-${sev}">${sev} severity</span>
+        <span class="pill pkg-${tax.package}">Package ${tax.package}</span>
+      </div>
+    </div>
+    <div class="side-body">
+
+      <div class="side-section">
+        <h4>📑 Evidence at ${escape(b.name)}</h4>
+        ${evidence.slice(0, 2).map(e => `<div class="evidence-block" style="margin-bottom: 8px">"${escape(e)}"</div>`).join("")}
+      </div>
+
+      <div class="side-section">
+        <h4>🛠️ How we'd solve it</h4>
+        <div class="solution-block">
+          <strong>${escape(tax.angle)}</strong>
+          <ul style="margin: 8px 0 0 20px; padding: 0;">
+            ${bullets.map(b => `<li style="margin-bottom: 4px">${escape(b)}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h4>📊 Expected impact</h4>
+        <div class="impact-stats">
+          ${impacts.slice(0, 4).map(i => `<div class="impact-stat"><div class="l">Outcome</div><div class="v" style="font-size: 13px">${escape(i)}</div></div>`).join("")}
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h4>🎯 Proof point</h4>
+        <div class="solution-block">
+          <strong>${escape(proof.name)}</strong>
+          ${escape(proof.desc)}
+          <div style="margin-top: 6px"><a href="https://${proof.url}" target="_blank">${escape(proof.url)} ↗</a></div>
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h4>💡 Brainstorm — ideas for ${escape(b.name)}</h4>
+        <div style="display: flex; gap: 6px">
+          <input id="idea-input" placeholder="Add an idea, hypothesis, or todo…" style="flex: 1" />
+          <button class="btn primary" id="add-idea">Add</button>
+        </div>
+        <div class="brainstorm-tools">
+          <button class="btn" id="suggest-idea">✨ Suggest</button>
+          <button class="btn" id="add-sticky-from-bn">📌 Pin to board</button>
+        </div>
+        <div class="ideas-list" id="ideas-list">
+          ${ideas.length === 0 ? `<div class="side-empty" style="padding: 20px"><div class="icon">💭</div>No ideas yet — start brainstorming.</div>` : ideas.map((idea, i) => `
+            <div class="idea ${idea.done ? "done" : ""}" data-i="${i}">
+              <input type="checkbox" ${idea.done ? "checked" : ""} />
+              <div class="text">${escape(idea.text)}</div>
+              <span class="x">×</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h4>📨 Cold-email hook (auto-drafted)</h4>
+        <div class="evidence-block" style="font-style: normal; color: var(--text)">
+          ${escape(buildHook(b, tax, evidence[0]))}
+        </div>
+        <button class="btn" id="copy-hook" style="margin-top: 8px">Copy hook</button>
+      </div>
+
+    </div>
+  `;
+  bindSidePanel();
+}
+
+function buildHook(b, tax, evidence) {
+  return `Hi {Name}, ${evidence ? "saw '" + evidence + "' — " : ""}struck me as exactly the ${tax.label.toLowerCase()} pattern I solve. ${tax.angle.split(".")[0]}. Worth a 15-min look at ${b.name}?`;
+}
+
+function renderOverviewSide() {
+  const b = state.bank;
+  const cats = {};
+  for (const bn of b.bottlenecks) {
+    const [id, sev] = bn.split(":");
+    const tax = TAXONOMY[id];
+    if (!tax) continue;
+    if (!cats[tax.category]) cats[tax.category] = { high: 0, med: 0, low: 0 };
+    cats[tax.category][sev === "high" ? "high" : sev === "med" ? "med" : "low"]++;
+  }
+  const stickies = bankNotes(b.id).stickies.length;
+  const totalIdeas = Object.values(bankNotes(b.id).ideas || {}).reduce((s, arr) => s + arr.length, 0);
+
+  return `
+    <div class="overview-panel">
+      <div class="label" style="color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px">Overview</div>
+      <h3 style="margin-top: 4px">${escape(b.name)}</h3>
+      <div style="color: var(--muted); margin-top: 4px; font-size: 13px">Click a category bubble to drill in. Then click a sub-bubble to brainstorm.</div>
+
+      <div class="key-stats" style="margin-top: 16px">
+        <div class="key-stat"><div class="l">Fit score</div><div class="v" style="color: var(--accent)">${b.fitScore.toFixed(1)}</div></div>
+        <div class="key-stat"><div class="l">Bottlenecks</div><div class="v">${b.bottlenecks.length}</div></div>
+        <div class="key-stat"><div class="l">Notes</div><div class="v">${totalIdeas}</div></div>
+        <div class="key-stat"><div class="l">Stickies</div><div class="v">${stickies}</div></div>
+      </div>
+
+      <h4 style="margin-top: 20px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted)">Severity heatmap by category</h4>
+      <div class="heatmap" style="margin-top: 8px">
+        ${Object.entries(cats).map(([cat, sevs]) => {
+          const cd = CATEGORIES[cat];
+          const total = sevs.high + sevs.med + sevs.low;
+          return `
+            <div class="heatmap-row">
+              <div class="l">${cd.icon} ${cd.label}</div>
+              <div class="heatmap-bar">
+                ${sevs.high ? `<span style="width: ${sevs.high/total*100}%; background: var(--sev-high); float: left"></span>` : ''}
+                ${sevs.med  ? `<span style="width: ${sevs.med /total*100}%; background: var(--sev-med); float: left"></span>` : ''}
+                ${sevs.low  ? `<span style="width: ${sevs.low /total*100}%; background: var(--sev-low); float: left"></span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div style="margin-top: 18px">
+        <button class="btn" style="width: 100%" data-act="open-board">📌 Open brainstorm board</button>
+      </div>
+      <div style="margin-top: 8px">
+        <button class="btn" style="width: 100%" data-act="open-bank-site">↗ Open ${escape(b.name)} website</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindOverviewSide() {
+  $$("#side [data-act]").forEach(el => el.addEventListener("click", () => {
+    if (el.dataset.act === "open-board") toggleBoard(true);
+    else if (el.dataset.act === "open-bank-site") window.open(state.bank.url, "_blank");
+  }));
+}
+
+function bindSidePanel() {
+  // ideas
+  const ideasList = $("#ideas-list");
+  $("#add-idea").addEventListener("click", () => {
+    const v = $("#idea-input").value.trim();
+    if (!v) return;
+    const bn = bankNotes(state.bank.id);
+    if (!bn.ideas[state.bottleneck]) bn.ideas[state.bottleneck] = [];
+    bn.ideas[state.bottleneck].push({ text: v, done: false });
+    saveNotes(notes);
+    $("#idea-input").value = "";
+    renderSidePanel();
+  });
+  $("#idea-input").addEventListener("keydown", e => { if (e.key === "Enter") $("#add-idea").click(); });
+
+  $$("#ideas-list .idea").forEach(el => {
+    const i = parseInt(el.dataset.i);
+    el.querySelector("input").addEventListener("change", () => {
+      const bn = bankNotes(state.bank.id);
+      bn.ideas[state.bottleneck][i].done = !bn.ideas[state.bottleneck][i].done;
+      saveNotes(notes); renderSidePanel();
+    });
+    el.querySelector(".x").addEventListener("click", () => {
+      const bn = bankNotes(state.bank.id);
+      bn.ideas[state.bottleneck].splice(i, 1);
+      saveNotes(notes); renderSidePanel();
+    });
+  });
+
+  $("#suggest-idea").addEventListener("click", () => {
+    const tax = TAXONOMY[state.bottleneck];
+    const suggestions = [
+      `Map the current customer journey for ${tax.label.toLowerCase()}`,
+      `Quick POC: solve only ${SOLUTION_BULLETS[state.bottleneck]?.[0] || "the first bullet"} in 2 weeks`,
+      `Find one named exec who owns ${CATEGORIES[tax.category].label}`,
+      `Pull 5 customer review quotes as further evidence`,
+      `Mock the agent flow on a whiteboard before coding`,
+    ];
+    const pick = suggestions[Math.floor(Math.random() * suggestions.length)];
+    $("#idea-input").value = pick;
+    toast("Suggestion drafted — edit and add");
+  });
+
+  $("#add-sticky-from-bn").addEventListener("click", () => {
+    const bn = bankNotes(state.bank.id);
+    const tax = TAXONOMY[state.bottleneck];
+    bn.stickies.push({
+      text: `${tax.label}\n\n${tax.angle}`,
+      color: tax.package, r: (Math.random() * 4 - 2).toFixed(1),
+    });
+    saveNotes(notes); renderStickyBoard(); toggleBoard(true);
+    toast("Pinned to brainstorm board");
+  });
+
+  $("#copy-hook").addEventListener("click", async () => {
+    const hookText = $(".side-section:last-child .evidence-block").textContent.trim();
+    await navigator.clipboard.writeText(hookText);
+    toast("Hook copied to clipboard");
+  });
+}
+
+//////////////////////////////////////////////////////////////////
+// BRAINSTORM BOARD (bottom drawer)
+//////////////////////////////////////////////////////////////////
+function toggleBoard(force) {
+  const el = $("#canvas-bottom");
+  const next = typeof force === "boolean" ? force : !el.classList.contains("open");
+  el.classList.toggle("open", next);
+}
+
+function renderStickyBoard() {
+  if (!state.bank) return;
+  const board = $("#sticky-board");
+  const bn = bankNotes(state.bank.id);
+  $("#sticky-count").textContent = bn.stickies.length;
+  board.innerHTML = bn.stickies.map((s, i) => `
+    <div class="sticky color-${s.color || ""}" style="--r: ${s.r || 0}deg" data-i="${i}">
+      <span class="x">×</span>
+      <textarea data-i="${i}" placeholder="…">${escape(s.text)}</textarea>
+    </div>
+  `).join("") + `<div class="sticky add" id="add-sticky">+ Add sticky</div>`;
+
+  $("#add-sticky").addEventListener("click", () => {
+    bn.stickies.push({ text: "", color: Math.floor(Math.random() * 4) + 1, r: (Math.random() * 4 - 2).toFixed(1) });
+    saveNotes(notes); renderStickyBoard();
+  });
+  $$("#sticky-board textarea").forEach(t => t.addEventListener("input", () => {
+    bn.stickies[parseInt(t.dataset.i)].text = t.value;
+    saveNotes(notes);
+  }));
+  $$("#sticky-board .x").forEach((x, _, arr) => x.addEventListener("click", (e) => {
+    const i = parseInt(e.target.parentElement.dataset.i);
+    bn.stickies.splice(i, 1);
+    saveNotes(notes); renderStickyBoard();
+  }));
+}
+
+//////////////////////////////////////////////////////////////////
+// EVENTS
+//////////////////////////////////////////////////////////////////
+$("#filter-bar").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  $$(".chip").forEach(c => c.classList.toggle("active", c === chip));
+  state.filter = chip.dataset.filter;
+  renderGrid();
+});
+$("#search").addEventListener("input", e => { state.search = e.target.value; if (state.view === "grid") renderGrid(); });
+$("#btn-shuffle").addEventListener("click", () => {
+  // randomise severities in mock data — simulates a re-scan
+  for (const b of MOCK_BANKS) {
+    b.bottlenecks = b.bottlenecks.map(bn => {
+      const [id] = bn.split(":");
+      const sev = ["high","med","low"][Math.floor(Math.random() * 3)];
+      return `${id}:${sev}`;
+    });
+    b.fitScore = Math.round((3.5 + Math.random() * 1.4) * 10) / 10;
+  }
+  if (state.view === "grid") renderGrid();
+  else renderExplorer();
+  toast("Shuffled mock severities — POC demo only");
+});
+$("#btn-board").addEventListener("click", () => {
+  if (!state.bank) {
+    toast("Pick a bank first to brainstorm");
+    return;
+  }
+  if (state.view !== "explorer") { state.view = "explorer"; switchView(); renderExplorer(); }
+  toggleBoard(true);
+});
+$("#canvas-bottom-handle").addEventListener("click", () => toggleBoard());
+$("#btn-zoom-in").addEventListener("click", () => zoomAt(1.2, null));
+$("#btn-zoom-out").addEventListener("click", () => zoomAt(1/1.2, null));
+$("#btn-reset-view").addEventListener("click", () => {
+  state.vb = { x: 0, y: 0, w: 1200, h: 800 };
+  applyVB();
+  state.category = null; state.bottleneck = null; renderExplorer();
+});
+
+// SVG → user space coordinate mapping for cursor-anchored zoom
+function svgPoint(svg, evt) {
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function zoomAt(factor, evt) {
+  const svg = $("#bubbles");
+  const W = 1200, H = 800;
+  const minW = 300, maxW = 2400;          // zoom limits
+  const newW = state.vb.w / factor;
+  const newH = state.vb.h / factor;
+  if (newW < minW || newW > maxW) return;
+
+  let cx, cy;
+  if (evt) {
+    const p = svgPoint(svg, evt);          // cursor in user-space
+    // keep that point fixed under the cursor
+    const tx = (p.x - state.vb.x) / state.vb.w;
+    const ty = (p.y - state.vb.y) / state.vb.h;
+    cx = p.x - tx * newW;
+    cy = p.y - ty * newH;
+  } else {
+    // anchor on viewBox center
+    cx = state.vb.x + (state.vb.w - newW) / 2;
+    cy = state.vb.y + (state.vb.h - newH) / 2;
+  }
+  state.vb = { x: cx, y: cy, w: newW, h: newH };
+  applyVB();
+}
+
+function applyVB() {
+  const { x, y, w, h } = state.vb;
+  $("#bubbles").setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+}
+
+// Mouse wheel zoom + click-drag pan
+(function bindCanvasInteraction() {
+  const svg = $("#bubbles");
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1/1.12;
+    zoomAt(factor, e);
+  }, { passive: false });
+
+  let dragging = false, last = null;
+  svg.addEventListener("mousedown", (e) => {
+    // ignore left click on a bubble — treat that as click-to-select; pan only on background or middle/right mouse
+    const onBubble = e.target.closest(".bubble");
+    if (onBubble && e.button === 0) return;
+    dragging = true;
+    last = svgPoint(svg, e);
+    svg.style.cursor = "grabbing";
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const p = svgPoint(svg, e);
+    state.vb.x -= (p.x - last.x);
+    state.vb.y -= (p.y - last.y);
+    applyVB();
+    last = svgPoint(svg, e);   // recompute under new viewBox
+  });
+  window.addEventListener("mouseup", () => { dragging = false; const svg = $("#bubbles"); if (svg) svg.style.cursor = ""; });
+
+  // Pinch-zoom on trackpad: ctrl+wheel handled above (browsers fire wheel with ctrlKey for pinch)
+})();
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (state.bottleneck) { state.bottleneck = null; renderExplorer(); }
+    else if (state.category) { state.category = null; renderExplorer(); }
+    else if (state.view === "explorer") { state.view = "grid"; state.bank = null; switchView(); renderGrid(); }
+  }
+});
+
+renderGrid();
+</script>
+</body>
+</html>
